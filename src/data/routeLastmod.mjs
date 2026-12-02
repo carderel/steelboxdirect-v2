@@ -52,7 +52,7 @@ export const routeLastmod = {
   'src/content/blog/the-cheap-container-that-wasnt.md': '2026-12-01T20:19:48-05:00',
   'src/content/blog/west-virginia-deer-camp-container.md': '2026-10-26T18:34:41-04:00',
   'src/content/blog/why-does-my-container-rain-inside-condensation.md': '2026-10-26T18:34:41-04:00',
-  'src/content/blog/wind-and-water-tight-explained.md': '2026-11-27T10:27:56-05:00',
+  'src/content/blog/wind-and-water-tight-explained.md': '2026-12-01T20:38:29-05:00',
   'src/pages/404.astro': '2026-10-06T14:03:12-04:00',
   'src/pages/about/index.astro': '2026-11-07T18:30:50-05:00',
   'src/pages/admin/dashboard.astro': '2026-10-06T13:57:08-04:00',
