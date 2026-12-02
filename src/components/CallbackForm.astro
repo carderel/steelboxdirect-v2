@@ -48,16 +48,27 @@ const { sizeLabel, sizePreference } = Astro.props;
   </div>
 </div>
 
-<script is:inline>
-  const form = document.getElementById('cb-form');
+<script>
+  // Bundled (not is:inline) so it can import the same attribution store the full quote form uses:
+  // the seller email then shows this buyer's journey (source, landing page, pages, time on site).
+  // Attribution is deliberately NOT cleared on success: a callback buyer who goes on to the full
+  // quote form keeps their journey for that lead too.
+  import { formatForSubmission } from '../lib/attribution';
+
+  const form = document.getElementById('cb-form') as HTMLFormElement | null;
   const ok = document.getElementById('cb-success');
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = form.querySelector('button');
+    const btn = form.querySelector('button') as HTMLButtonElement;
     const btnLabel = btn.textContent;
     btn.disabled = true; btn.textContent = 'Sending...';
     const fd = new FormData(form);
+    // Same try/catch as BaseLayout's initAttribution: storage can throw (private mode, blocked).
+    // A callback must never fail because the journey could not be read.
+    let attribution = {};
+    try { attribution = formatForSubmission(); } catch { /* storage unavailable */ }
     const payload = {
+      ...attribution,
       leadType: 'callback',
       name: fd.get('cb_name'),
       phone: fd.get('cb_phone'),
@@ -74,8 +85,8 @@ const { sizeLabel, sizePreference } = Astro.props;
         const bad = await res.json().catch(function () { return {}; });
         if (typeof bad.error === 'string') {
           btn.disabled = false; btn.textContent = btnLabel;
-          document.getElementById('cb-error').hidden = true;
-          const invalid = document.getElementById('cb-invalid');
+          document.getElementById('cb-error')!.hidden = true;
+          const invalid = document.getElementById('cb-invalid')!;
           invalid.textContent = bad.error;
           invalid.hidden = false;
           return;
@@ -90,17 +101,18 @@ const { sizeLabel, sizePreference } = Astro.props;
       // No lead_id (deliberately: there is no DB row to join it to; it is in the seller email only)
       // and no PII: name/phone/email are never pushed.
       const result = await res.json().catch(function () { return {}; });
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({
+      const w = window as any;
+      w.dataLayer = w.dataLayer || [];
+      w.dataLayer.push({
         event: 'generate_lead_callback',
         seller_notified: result.sellerNotified === true,
         size: form.dataset.size,
       });
-      form.hidden = true; ok.hidden = false;
+      form.hidden = true; if (ok) ok.hidden = false;
     } catch {
       btn.disabled = false; btn.textContent = btnLabel;
-      document.getElementById('cb-invalid').hidden = true;
-      document.getElementById('cb-error').hidden = false;
+      document.getElementById('cb-invalid')!.hidden = true;
+      document.getElementById('cb-error')!.hidden = false;
     }
   });
 </script>

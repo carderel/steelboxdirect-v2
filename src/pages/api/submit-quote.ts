@@ -54,6 +54,16 @@ interface QuoteFormData {
   referrer?: string;
 }
 
+// The buyer's journey, shared by the quote and the callback seller emails so both read the same.
+// Every field is optional: a callback from an older cached page, or a browser with storage
+// blocked, sends none of them and the block reads Unknown / Not used instead of failing.
+function attributionBlock(data: Partial<QuoteFormData>): string {
+  const pagesVisited = Array.isArray(data.pages_visited) && data.pages_visited.length
+    ? data.pages_visited.join(', ')
+    : 'Unknown';
+  return `ATTRIBUTION\nSource: ${data.first_touch_source || 'Unknown'} / ${data.first_touch_medium || 'Unknown'}\nLanding Page: ${data.landing_page || 'Unknown'}\nPages Visited: ${pagesVisited}\nCalculator Result: ${data.calculator_result || 'Not used'}\nTime on Site: ${data.time_on_site_seconds ? Math.round(data.time_on_site_seconds / 60) + ' minutes' : 'Unknown'}`;
+}
+
 // Helper to get clients on demand
 function getClients() {
   const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || import.meta.env.SUPABASE_URL || process.env.SUPABASE_URL;
@@ -329,7 +339,6 @@ async function sendSellerNotification(
     const bulkDetails = bulkDetailsOneLine(data.bulk_details);
     const priority = getPriorityLabel(score, bulk);
     const inServiceArea = distance === null || distance <= SERVICE_RADIUS_MILES;
-    const pagesVisited = data.pages_visited?.join(', ') || 'Unknown';
     // Annotated because import.meta.env is typed any here, so without it the string flowing out of
     // this line is any too, and the callback parameter three lines down became an implicit any that
     // failed npx tsc --noEmit. The daily price harvest gates on a clean type check, so a tolerated
@@ -351,7 +360,7 @@ async function sendSellerNotification(
         from: 'Steel Box Direct <noreply@steelboxdirect.com>',
         to: sellerRecipients,
         subject: `CALLBACK REQUESTED - ${data.name} - ${phone}${data.size_preference ? ' - ' + data.size_preference : ''}`,
-        text: `${phone} Wants a phone call. Answers 9am-9pm ET daily was promised.\n\nName: ${data.name}\nEmail: ${data.email}${data.size_preference ? `\nSize: ${data.size_preference}` : ''}\n\nNOT in the seller dashboard (callback leads are email-only by design).\nLead ID: ${leadId}\n`,
+        text: `${phone} Wants a phone call. Answers 9am-9pm ET daily was promised.\n\nName: ${data.name}\nEmail: ${data.email}${data.size_preference ? `\nSize: ${data.size_preference}` : ''}\n\n${attributionBlock(data)}\n\nNOT in the seller dashboard (callback leads are email-only by design).\nLead ID: ${leadId}\n`,
       });
       if (error) {
         console.error('Seller notification error:', error);
@@ -375,7 +384,7 @@ async function sendSellerNotification(
       // Both prefixes are independent and can stack: [ACTION NEEDED] means the DB save failed,
       // [BULK] means the order is multi unit. Doug triages from the subject without opening it.
       subject: sellerSubject(data, score, dbSaved),
-      text: `NEW QUOTE REQUEST\n${dbWarning}${rtoBanner}\nLEAD DETAILS\nName: ${data.name}\nEmail: ${data.email}\nPhone: ${phone}\n\nDECISIONS\nQuantity: ${quantityLabel(data.quantity)}\nSize: ${sizeLine}${bulkDetails ? `\nBulk details: ${bulkDetails}` : ''}\nCondition: ${data.condition_preference}\nUse: ${data.primary_use}\nTimeline: ${data.timeline}\nPayment intent: ${getPaymentIntentLabel(data)}\n\nDELIVERY\nLocation: ${data.delivery_zip}${distance ? ` (${distance}mi from Cincinnati)` : ''}\nService Area: ${inServiceArea ? 'Yes' : 'OUTSIDE AREA - Review'}\nAccess: ${data.site_access}\nMethod: ${data.receive_method === 'pickup' ? 'Self pick-up' : 'Tilt-bed delivery'}\n\nNOTES\n${data.buyer_notes || 'None provided'}\n\nATTRIBUTION\nSource: ${data.first_touch_source || 'Unknown'} / ${data.first_touch_medium || 'Unknown'}\nLanding Page: ${data.landing_page || 'Unknown'}\nPages Visited: ${pagesVisited}\nCalculator Result: ${data.calculator_result || 'Not used'}\nTime on Site: ${data.time_on_site_seconds ? Math.round(data.time_on_site_seconds / 60) + ' minutes' : 'Unknown'}\n\nSCORE: ${score} - ${priority}\n\nLead ID: ${leadId}${dbSaved ? '' : ' (NOT SAVED to database)'}\n`,
+      text: `NEW QUOTE REQUEST\n${dbWarning}${rtoBanner}\nLEAD DETAILS\nName: ${data.name}\nEmail: ${data.email}\nPhone: ${phone}\n\nDECISIONS\nQuantity: ${quantityLabel(data.quantity)}\nSize: ${sizeLine}${bulkDetails ? `\nBulk details: ${bulkDetails}` : ''}\nCondition: ${data.condition_preference}\nUse: ${data.primary_use}\nTimeline: ${data.timeline}\nPayment intent: ${getPaymentIntentLabel(data)}\n\nDELIVERY\nLocation: ${data.delivery_zip}${distance ? ` (${distance}mi from Cincinnati)` : ''}\nService Area: ${inServiceArea ? 'Yes' : 'OUTSIDE AREA - Review'}\nAccess: ${data.site_access}\nMethod: ${data.receive_method === 'pickup' ? 'Self pick-up' : 'Tilt-bed delivery'}\n\nNOTES\n${data.buyer_notes || 'None provided'}\n\n${attributionBlock(data)}\n\nSCORE: ${score} - ${priority}\n\nLead ID: ${leadId}${dbSaved ? '' : ' (NOT SAVED to database)'}\n`,
     });
     if (error) {
       console.error('Seller notification error:', error);
