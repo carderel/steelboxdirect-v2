@@ -49,7 +49,7 @@ export const routeLastmod = {
   'src/content/blog/sample-container-vs-pole-barn.md': '2026-10-13T14:48:49-04:00',
   'src/content/blog/shed-vs-shipping-container-before-winter.md': '2026-10-26T18:34:41-04:00',
   'src/content/blog/shipping-container-dimensions-size-chart.md': '2026-11-27T10:27:56-05:00',
-  'src/content/blog/shipping-container-storage-data-center-construction.md': '2026-12-06T12:54:41-05:00',
+  'src/content/blog/shipping-container-storage-data-center-construction.md': '2026-12-06T12:59:37-05:00',
   'src/content/blog/shipping-container-storage-highway-bridge-construction.md': '2026-12-06T12:54:41-05:00',
   'src/content/blog/shipping-container-storage-hospital-airport-construction.md': '2026-12-06T12:58:31-05:00',
   'src/content/blog/the-cheap-container-that-wasnt.md': '2026-12-01T20:19:48-05:00',
