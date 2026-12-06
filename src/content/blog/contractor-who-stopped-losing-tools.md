@@ -86,6 +86,6 @@ If your crew keeps losing tools, the fix isn't always more security gear. Someti
 
 ## If This Sounds Familiar
 
-See how contractors near you use containers on real jobs on our [contractor use-case page](/for/contractors/). Check what "Wind & Water Tight" really means on our [condition page](/condition/). Or look at a [20-foot container](/shipping-containers-for-sale/20-foot-shipping-container/) sized for one crew's tools and materials.
+See how contractors near you use containers on real jobs on our [contractor use-case page](/for/contractors/). Check what "Wind & Water Tight" really means on our [condition page](/condition/). Or look at a [20-foot container](/shipping-containers-for-sale/20-foot-shipping-container/) sized for one crew's tools and materials. Working a bigger job? We've covered storage on a [data center build](/blog/shipping-container-storage-data-center-construction/), a [highway or bridge job](/blog/shipping-container-storage-highway-bridge-construction/) and a [hospital or airport build](/blog/shipping-container-storage-hospital-airport-construction/).
 
 Ready to see what it would take for your jobsite? [Get a real quote](/quote/) and tell us your size, zip code, and what you're storing.

@@ -175,7 +175,7 @@ This is an easy mix-up to make.
 
 **Wind & Water Tight (WWT)** means the box keeps out rain, wind, snow, and pests, with no holes and doors that seal. Seals wear, so check them. Our [condition guide](/condition/) has the full grade, and [what "Wind & Water Tight" actually means](/blog/wind-and-water-tight-explained/) breaks it down in plain English.
 
-WWT is about keeping weather out. It says nothing about the air already inside. Controlling that air takes insulation plus heat, cooling, or a dehumidifier. That's climate control, and it's a separate job from the box itself.
+WWT is about keeping weather out. It says nothing about the air already inside. Controlling that air takes insulation plus heat, cooling, or a dehumidifier. That's climate control, and it's a separate job from the box itself. On a construction site, that's why moisture-sensitive gear follows the maker's storage spec: see what that means for [servers and UPS gear on a data center build](/blog/shipping-container-storage-data-center-construction/) and for [drywall on a hospital or airport build](/blog/shipping-container-storage-hospital-airport-construction/).
 
 So if your WWT container "rains" inside, that by itself doesn't mean a seal failed. It's what a closed steel box does when damp air meets cold steel. If you do see water coming in at a seam, corner, or the roof right after rain, that's different. Our [container reference](/container-reference/) page covers container markings and specs.
 

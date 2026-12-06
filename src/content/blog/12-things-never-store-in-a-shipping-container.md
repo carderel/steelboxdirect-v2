@@ -92,7 +92,7 @@ Plants need light, steady temperatures, and fresh air. A sealed steel box has no
 **What the experts say:** Container News, a shipping trade site, notes that the temperature inside a closed container often swings further than the air outside.
 
 ### 7. Electronics that hate heat and moisture
-Electronics face two threats in a container. Moisture can corrode their metal contacts and circuit boards. "Corrode" just means slowly eaten away, like rust on an old bike. Heat can also wear out their batteries for good. If you must store electronics, check your maker's storage range first. Never leave them loose on a shelf.
+Electronics face two threats in a container. Moisture can corrode their metal contacts and circuit boards. "Corrode" just means slowly eaten away, like rust on an old bike. Heat can also wear out their batteries for good. If you must store electronics, check your maker's storage range first. Never leave them loose on a shelf. On a jobsite, the same check applies to servers, UPS units and switchgear; our post on [data center jobsite storage](/blog/shipping-container-storage-data-center-construction/) covers what goes in the box and what stays indoors.
 
 **What the experts say:** For example, Apple says to store iPhone and iPad between -4°F and 113°F, and not to leave them in a car. Other makers list their own ranges, so check yours.
 
