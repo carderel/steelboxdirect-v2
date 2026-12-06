@@ -34,7 +34,7 @@ export const SCHEMA_VERSION = 1;
 /** Repo relative source module path to ISO date of its last commit. Sorted by path. */
 export const routeLastmod = {
   'src/content/blog/12-things-never-store-in-a-shipping-container.md': '2026-12-06T12:54:41-05:00',
-  'src/content/blog/20ft-vs-40ft-shipping-container.md': '2026-12-06T12:54:41-05:00',
+  'src/content/blog/20ft-vs-40ft-shipping-container.md': '2026-12-06T12:58:31-05:00',
   'src/content/blog/99-dollar-down-rent-to-own.md': '2026-10-26T18:34:41-04:00',
   'src/content/blog/are-shipping-containers-airtight.md': '2026-10-26T18:34:41-04:00',
   'src/content/blog/buying-a-shipping-container-charlotte-nc.md': '2026-10-26T18:34:41-04:00',
@@ -51,7 +51,7 @@ export const routeLastmod = {
   'src/content/blog/shipping-container-dimensions-size-chart.md': '2026-11-27T10:27:56-05:00',
   'src/content/blog/shipping-container-storage-data-center-construction.md': '2026-12-06T12:54:41-05:00',
   'src/content/blog/shipping-container-storage-highway-bridge-construction.md': '2026-12-06T12:54:41-05:00',
-  'src/content/blog/shipping-container-storage-hospital-airport-construction.md': '2026-12-06T12:54:41-05:00',
+  'src/content/blog/shipping-container-storage-hospital-airport-construction.md': '2026-12-06T12:58:31-05:00',
   'src/content/blog/the-cheap-container-that-wasnt.md': '2026-12-01T20:19:48-05:00',
   'src/content/blog/west-virginia-deer-camp-container.md': '2026-10-26T18:34:41-04:00',
   'src/content/blog/why-does-my-container-rain-inside-condensation.md': '2026-12-06T12:54:41-05:00',
