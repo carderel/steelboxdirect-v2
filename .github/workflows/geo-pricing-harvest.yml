@@ -26,6 +26,17 @@ name: Geo pricing harvest
 #      not fatal, it degrades the availability hysteresis to a documented cold path for one run, and
 #      the script says so in its summary and on stderr.
 #
+#   5. CONTENT DATING RUNS EVERY DAY, NOT ONLY ON PRICE MOVES (added 2026-12-06, owner rule: lastmod
+#      is the moment a route's rendered content changed). Every successful harvest builds the site
+#      and runs scripts/generate-route-lastmod.mjs --no-build, which fingerprints every prerendered
+#      page and stamps a new lastmod in src/data/routeContent.json only for pages whose content moved.
+#      On a price day that dates the priced pages in the same commit as the new figures. On a no
+#      change day it still catches content that moves with the calendar and no commit: the Nov 1 /
+#      Apr 1 winter delivery notice flip and a Google reviews block that ages out. If anything moved,
+#      the same gates run and the table is committed and pushed, which also deploys the flip itself.
+#      Most days nothing moves and the job ends with no commit, as before. Cost: one extra build a
+#      day, about a minute on the runner (about 6 seconds locally on 2026-12-06).
+#
 # WHAT HAPPENS WHEN IT FAILS. Any failing step, crash or clean validation abort alike, comments on a
 # single reused issue labelled pricing-feed. One issue with nine comments, never nine issues, because
 # nine issues is how an alarm gets muted. A job that never runs at all cannot report anything, which
@@ -136,25 +147,54 @@ jobs:
           fi
           echo "${changes} figures moved, so the gates below decide whether this ships."
 
-      # Every step from here on runs only when a figure actually moved.
+      # The next two steps run on every successful harvest (written or no-change). The rest run only
+      # when a figure moved or a page's content changed. See load bearing item 5.
 
-      - name: Guard the change set before any gate runs
-        if: steps.harvest.outputs.status == 'written'
+      - name: Build for content dating
+        if: steps.harvest.outputs.status == 'written' || steps.harvest.outputs.status == 'no-change'
+        run: npm run build
+
+      - name: Date content changes
+        id: content
+        if: steps.harvest.outputs.status == 'written' || steps.harvest.outputs.status == 'no-change'
         run: |
           set -euo pipefail
-          unexpected=$(git status --porcelain | awk '{ print $2 }' | grep -v '^src/data/geoPricing\.ts$' || true)
+          node scripts/generate-route-lastmod.mjs --no-build
+          if git diff --quiet -- src/data/routeContent.json; then
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+            echo "No page content changed today." >> "${GITHUB_STEP_SUMMARY}"
+          else
+            routes=$(git diff -U0 -- src/data/routeContent.json | grep -c '^+    "' || true)
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
+            echo "routes=${routes}" >> "${GITHUB_OUTPUT}"
+            echo "${routes} routes changed content and were dated today." >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      # Every step from here on runs only when a figure moved or a page's content changed.
+
+      - name: Guard the change set before any gate runs
+        if: steps.harvest.outputs.status == 'written' || steps.content.outputs.changed == 'true'
+        env:
+          HARVEST_STATUS: ${{ steps.harvest.outputs.status }}
+        run: |
+          set -euo pipefail
+          unexpected=$(git status --porcelain | awk '{ print $2 }' | grep -v -e '^src/data/geoPricing\.ts$' -e '^src/data/routeContent\.json$' || true)
           if [ -n "${unexpected}" ]; then
             echo "::error::the harvest touched paths it does not own, so nothing will be committed: ${unexpected}"
             exit 1
           fi
-          if git diff --quiet -- src/data/geoPricing.ts; then
+          if [ "${HARVEST_STATUS}" = "written" ] && git diff --quiet -- src/data/geoPricing.ts; then
             echo "::error::the harvest reported a change and the generated module is unmodified. That is a contradiction, so this run stops."
             exit 1
           fi
-          git --no-pager diff --stat -- src/data/geoPricing.ts
+          if [ "${HARVEST_STATUS}" != "written" ] && ! git diff --quiet -- src/data/geoPricing.ts; then
+            echo "::error::the harvest reported no change but the generated module is modified. Contradiction, stopping."
+            exit 1
+          fi
+          git --no-pager diff --stat -- src/data/geoPricing.ts src/data/routeContent.json
 
       - name: Gate, production build
-        if: steps.harvest.outputs.status == 'written'
+        if: steps.harvest.outputs.status == 'written' || steps.content.outputs.changed == 'true'
         # THE BUILD RUNS BEFORE THE SUITES, AND THE ORDER IS LOAD BEARING AS OF 2026-09-17.
         # src/lib/compliance/permit-county-guard.test.ts has 20 assertions that read dist/, including
         # the section reconstruction that is the mechanical enforcement of PROJECT_HS_003. They used
@@ -166,20 +206,22 @@ jobs:
         #
         # `npm run build` is itself `npm run guard && astro build`, so the hs003 and dash source
         # guards still run before anything is built. Nothing is weakened by moving this up.
+        # Rebuilt after the content table changed, so the suites inspect the exact artifact (dates
+        # included) that this commit will deploy.
         run: npm run build
 
       - name: Gate, unit and guard suites
-        if: steps.harvest.outputs.status == 'written'
+        if: steps.harvest.outputs.status == 'written' || steps.content.outputs.changed == 'true'
         # Runs against the dist/ the step above produced, so the built-output guards inspect the
         # exact artifact this run would ship.
         run: npm test
 
       - name: Gate, harvest script suite
-        if: steps.harvest.outputs.status == 'written'
+        if: steps.harvest.outputs.status == 'written' || steps.content.outputs.changed == 'true'
         run: npm run test:harvest
 
       - name: Gate, type check
-        if: steps.harvest.outputs.status == 'written'
+        if: steps.harvest.outputs.status == 'written' || steps.content.outputs.changed == 'true'
         # Gated on the exit code, not on an error count. The one pre existing error this repository
         # carried, an implicit any at src/pages/api/submit-quote.ts:186, was fixed in the same change
         # that added this workflow, so a clean exit is achievable and therefore the right bar. An
@@ -208,26 +250,38 @@ jobs:
 
 
       - name: Commit and push the new figures
-        if: steps.harvest.outputs.status == 'written'
+        if: steps.harvest.outputs.status == 'written' || steps.content.outputs.changed == 'true'
         env:
           CHANGE_COUNT: ${{ steps.harvest.outputs.changeCount }}
+          HARVEST_STATUS: ${{ steps.harvest.outputs.status }}
+          CONTENT_CHANGED: ${{ steps.content.outputs.changed }}
+          CONTENT_ROUTES: ${{ steps.content.outputs.routes }}
         run: |
           set -euo pipefail
           git config user.name "geo-pricing-harvest"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # EXPLICIT PATHSPEC. See load bearing item 2 in the header. Never git add -A in here.
-          git add -- src/data/geoPricing.ts
+          # EXPLICIT PATHSPECS. See load bearing item 2 in the header. Never git add -A in here.
+          if [ "${HARVEST_STATUS}" = "written" ]; then git add -- src/data/geoPricing.ts; fi
+          if [ "${CONTENT_CHANGED}" = "true" ]; then git add -- src/data/routeContent.json; fi
           staged=$(git diff --cached --name-only)
           if [ -z "${staged}" ]; then
-            echo "::error::nothing staged after an explicit add of the generated module."
+            echo "::error::nothing staged after explicit adds of the generated files."
             exit 1
           fi
-          if [ "${staged}" != "src/data/geoPricing.ts" ]; then
-            echo "::error::more than the generated module is staged, so this run refuses to commit: ${staged}"
+          extra=$(printf '%s\n' "${staged}" | grep -v -e '^src/data/geoPricing\.ts$' -e '^src/data/routeContent\.json$' || true)
+          if [ -n "${extra}" ]; then
+            echo "::error::more than the generated files is staged, so this run refuses to commit: ${extra}"
             exit 1
           fi
-          git commit -m "chore(pricing): refresh the geo pricing feed, ${CHANGE_COUNT} figures moved" \
-            -m "Written by .github/workflows/geo-pricing-harvest.yml from the live feed. Unit suite, harvest suite, type check and build all passed before this commit was created."
+          dated=""
+          if [ "${CONTENT_CHANGED}" = "true" ]; then dated=", ${CONTENT_ROUTES} routes dated"; fi
+          if [ "${HARVEST_STATUS}" = "written" ]; then
+            subject="chore(pricing): refresh the geo pricing feed, ${CHANGE_COUNT} figures moved${dated}"
+          else
+            subject="chore(seo): date content changes, ${CONTENT_ROUTES} routes (no price move)"
+          fi
+          git commit -m "${subject}" \
+            -m "Written by .github/workflows/geo-pricing-harvest.yml. src/data/routeContent.json is dated by scripts/generate-route-lastmod.mjs from the built pages. Unit suite, harvest suite, type check and build all passed before this commit was created."
           # Auto deploy on push is left ON deliberately. The gate is the green suite above, not a
           # deploy hook. See load bearing item 3 in the header.
           git push origin "HEAD:${GITHUB_REF_NAME}"

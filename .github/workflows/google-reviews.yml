@@ -150,6 +150,21 @@ jobs:
         if: steps.entry.outputs.status == 'written' || steps.entry.outputs.status == 'date-only'
         run: npm run build
 
+      - name: Date content changes
+        # Added 2026-12-06 (content dating). The reviews figure is printed on pages, so the pages that
+        # print it are dated in the same commit as the new figure. Fingerprints the build above.
+        id: content
+        if: steps.entry.outputs.status == 'written' || steps.entry.outputs.status == 'date-only'
+        run: |
+          set -euo pipefail
+          node scripts/generate-route-lastmod.mjs --no-build
+          if git diff --quiet -- src/data/routeContent.json; then
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
+            npm run build
+          fi
+
       - name: Gate, full test suite
         if: steps.entry.outputs.status == 'written' || steps.entry.outputs.status == 'date-only'
         # Runs against the dist/ built above, including review-count-guard.test.ts, which checks the
@@ -181,9 +196,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # EXPLICIT PATHSPEC. Never git add -A in here.
           git add -- src/data/googleReviews.json
+          if ! git diff --quiet -- src/data/routeContent.json; then git add -- src/data/routeContent.json; fi
           staged=$(git diff --cached --name-only)
-          if [ "${staged}" != "src/data/googleReviews.json" ]; then
-            echo "::error::something other than the data file is staged, so this run refuses to commit: ${staged}"
+          extra=$(printf '%s\n' "${staged}" | grep -v -e '^src/data/googleReviews\.json$' -e '^src/data/routeContent\.json$' || true)
+          if [ -n "${extra}" ] || ! printf '%s\n' "${staged}" | grep -q '^src/data/googleReviews\.json$'; then
+            echo "::error::the staged set is not the data file (plus the content table), so this run refuses to commit: ${staged}"
             exit 1
           fi
           msg=$(node -e '
