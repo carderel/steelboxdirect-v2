@@ -19,11 +19,14 @@
  *     From that region: visible text, link targets (href), image and iframe sources (src) and alt
  *     text. Image sources keep their name and lose Astro's content hash, so an image swap to a new
  *     file counts and a rebuild does not.
- *   - Every JSON-LD block, parsed and re-serialised with sorted keys, minus VOLATILE_LD_KEYS.
+ *   - Every JSON-LD block, parsed and re-serialised with sorted keys, minus VOLATILE_LD_KEYS and
+ *     minus the content of the sitewide entity nodes (see isSitewideEntityNode).
  *
  * WHAT IS LEFT OUT, AND WHY
  *   - Site chrome: the nav (before <main>), the footer and the floating sidebar (after the Quick
  *     Facts card). A footer tweak is not a change to every page.
+ *   - The sitewide Organization, LocalBusiness and WebSite JSON-LD nodes (ids from
+ *     src/lib/schema/entityIds.mjs). JSON-LD chrome: a sameAs addition is not a change to every page.
  *   - <script>, <style>, <template>, <noscript> and comments: code and styling, not content.
  *   - All other attributes (classes, data-astro-cid-*, ids): styling and build noise.
  *   - VOLATILE_LD_KEYS below. dateModified is derived FROM the table, so including it would make
@@ -40,6 +43,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { SITEWIDE_ENTITY_IDS } from '../src/lib/schema/entityIds.mjs';
 
 /** JSON-LD keys whose values are not content. See the header. */
 export const VOLATILE_LD_KEYS = new Set(['dateModified', 'priceValidUntil']);
@@ -70,9 +74,23 @@ export function stripReviewCheckedDate(text) {
   return text.replace(REVIEWS_CHECKED_DATE, '$1');
 }
 
+const SITEWIDE_IDS = new Set(SITEWIDE_ENTITY_IDS);
+
+/**
+ * Sitewide entity nodes (Organization, LocalBusiness, WebSite from src/lib/schema/entities.ts) are
+ * site identity, emitted identically on every page; like the footer, an edit to them (a new sameAs
+ * profile, a phone number) is not a change to any page. A full node with one of those ids collapses
+ * to a bare reference, so the page still counts THAT it points at the entity, but not what the
+ * entity says. Page specific nodes (WebPage, Article, FAQPage, Product, BreadcrumbList) still count.
+ */
+function isSitewideEntityNode(value) {
+  return typeof value['@id'] === 'string' && SITEWIDE_IDS.has(value['@id']) && '@type' in value;
+}
+
 function stripVolatile(value) {
   if (Array.isArray(value)) return value.map(stripVolatile);
   if (value && typeof value === 'object') {
+    if (isSitewideEntityNode(value)) return { '@id': value['@id'] };
     const out = {};
     for (const key of Object.keys(value).sort()) {
       if (VOLATILE_LD_KEYS.has(key)) continue;

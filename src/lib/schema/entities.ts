@@ -1,13 +1,12 @@
 import { OPENING_HOURS_SPECIFICATION } from '../../data/businessHours';
 
-export const SITE_URL = 'https://steelboxdirect.com';
-export const ORG_ID = `${SITE_URL}/#organization`;
-export const LOCALBUSINESS_ID = `${SITE_URL}/#localbusiness`;
-export const WEBSITE_ID = `${SITE_URL}/#website`;
+// The ids live in a plain JS module so scripts/route-content.mjs excludes exactly these nodes.
+import { SITE_URL, ORG_ID, LOCALBUSINESS_ID, WEBSITE_ID } from './entityIds.mjs';
+export { SITE_URL, ORG_ID, LOCALBUSINESS_ID, WEBSITE_ID };
 /** The Organization node's name, shared with the Product Brand object so the two cannot drift. */
 export const ORG_NAME = 'Steel Box Direct';
 
-const SAME_AS = [
+export const SAME_AS = [
   'https://maps.google.com/?cid=16337072236475848136',
   'https://www.linkedin.com/company/steel-box-direct/',
   'https://www.facebook.com/SteelBoxDirect/',

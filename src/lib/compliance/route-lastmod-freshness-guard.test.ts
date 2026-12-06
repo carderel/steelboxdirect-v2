@@ -51,6 +51,7 @@ import {
   stripAssetHashes,
   stripReviewCheckedDate,
 } from '../../../scripts/route-content.mjs';
+import { SAME_AS } from '../schema/entities';
 
 const REPO_ROOT = import.meta.dirname ? join(import.meta.dirname, '..', '..', '..') : process.cwd();
 const DIST = join(REPO_ROOT, 'dist');
@@ -169,6 +170,31 @@ describe('route content fingerprint: counts content, ignores noise', () => {
     expect(stripReviewCheckedDate('5.0 stars from 1 Google review, checked May 3, 2027. Profile:')).toBe(
       '5.0 stars from 1 Google review. Profile:',
     );
+  });
+
+  it('a sitewide entity edit (SAME_AS) changes no route fingerprint, on every real built page', () => {
+    if (!existsSync(DIST)) throw new Error(NOT_BUILT);
+    const current = `"sameAs":${JSON.stringify(SAME_AS)}`;
+    const edited = `"sameAs":${JSON.stringify([...SAME_AS.slice(1), 'https://example.com/new-profile'])}`;
+    let pagesWithEntities = 0;
+    for (const [route, file] of builtRoutes(DIST)) {
+      const html = readFileSync(file, 'utf8');
+      if (!html.includes(current)) continue;
+      pagesWithEntities++;
+      const moved = html.split(current).join(edited);
+      expect(moved, route).not.toBe(html);
+      expect(fingerprint(moved), `${route}: a sameAs edit must not re-date the page`).toBe(fingerprint(html));
+    }
+    expect(pagesWithEntities, 'the sitewide entity nodes were not found in the build').toBeGreaterThan(50);
+  });
+
+  it('a page FAQ edit still changes that page fingerprint (page JSON-LD nodes still count)', () => {
+    if (!existsSync(DIST)) throw new Error(NOT_BUILT);
+    const html = readFileSync(join(DIST, 'condition', 'index.html'), 'utf8');
+    const m = /"@type":"Answer","text":"([^"]{10})/.exec(html);
+    expect(m, 'no FAQPage answer found on /condition/').toBeTruthy();
+    const edited = html.replace(m![0], m![0].replace(m![1], `Edited: ${m![1]}`));
+    expect(fingerprint(edited)).not.toBe(fingerprint(html));
   });
 
   it('includes the Quick Facts card and excludes the footer on a real built page', () => {
