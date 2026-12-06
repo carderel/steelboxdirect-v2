@@ -5,6 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { containers, type Container } from '../../data/containers';
 import { CONDITION } from '../../data/condition';
 import { DELIVERY_ACCESS } from '../../data/permitCounties';
+import { winterNoticeSuffix } from '../../data/seasonalNotices';
 
 /**
  * THE FOUR DECISIONS SECTION, and why not one figure in it is typed on this page.
@@ -224,7 +225,7 @@ const faqs: Faq[] = [
         <article class="dec-item">
           <span class="dec-n">Decision 03</span>
           <h3>Delivery</h3>
-          <p class="dec-body">Delivery is the constraint most buyers discover last, and it is a question about your site rather than about the container. {DELIVERY_ACCESS.clearance} {DELIVERY_ACCESS.timing}</p>
+          <p class="dec-body">Delivery is the constraint most buyers discover last, and it is a question about your site rather than about the container. {DELIVERY_ACCESS.clearance} {DELIVERY_ACCESS.timing}{winterNoticeSuffix}</p>
           <a class="dec-more" href="/delivery/">What delivery day looks like</a>
         </article>
 
