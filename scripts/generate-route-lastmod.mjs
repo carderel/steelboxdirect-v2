@@ -12,6 +12,9 @@
  *   3. Compares each fingerprint with the committed table. A route whose fingerprint moved, or that
  *      is new, gets lastmod = now and its new hash. A route whose fingerprint held keeps its date.
  *      A route no longer built is dropped.
+ *      --stamp <ISO> uses that instant instead of now, for a change that happened earlier than this
+ *      run saw it (an automated commit landed before the table was regenerated). It changes only the
+ *      date written; which routes are stamped is still decided by their fingerprints alone.
  *   4. Writes the table only if something changed. --check writes nothing and exits 1 when the table
  *      is stale, which is what CI and the guard use.
  *
@@ -120,10 +123,36 @@ export function updateTable(committed, fingerprints, nowIso) {
   return { routes, changed, added, removed, count: changed.length + added.length + removed.length };
 }
 
+/**
+ * The instant to stamp changed routes with: --stamp <ISO> when given, else now. A stamp must be in
+ * the table's one accepted form, a real instant, and not in the future (a lastmod ahead of the clock
+ * claims a change that has not happened).
+ * @param {string[]} argv
+ * @param {Date} now
+ * @returns {{ stamp: string } | { error: string }}
+ */
+export function resolveStamp(argv, now = new Date()) {
+  const i = argv.indexOf('--stamp');
+  if (i === -1) return { stamp: isoWithOffset(now) };
+  const value = argv[i + 1];
+  if (!value || !ISO_WITH_OFFSET.test(value)) {
+    return { error: `--stamp needs an instant like 2026-12-06T13:36:53-05:00, got ${value ?? 'nothing'}` };
+  }
+  const t = Date.parse(value);
+  if (Number.isNaN(t)) return { error: `--stamp ${value} is not a real instant` };
+  if (t > now.getTime()) return { error: `--stamp ${value} is in the future` };
+  return { stamp: value };
+}
+
 async function main(argv = process.argv.slice(2)) {
   const check = argv.includes('--check');
   const noBuild = argv.includes('--no-build') || check;
   const log = (line) => console.error(`route-lastmod: ${line}`);
+  const stampArg = resolveStamp(argv);
+  if ('error' in stampArg) {
+    log(`${stampArg.error}. Nothing written.`);
+    return 1;
+  }
 
   if (!noBuild) {
     log('building the site so every route can be fingerprinted from its real output...');
@@ -144,7 +173,7 @@ async function main(argv = process.argv.slice(2)) {
     return 1;
   }
   const committed = readTable();
-  const next = updateTable(committed, fingerprints, isoWithOffset(new Date()));
+  const next = updateTable(committed, fingerprints, stampArg.stamp);
 
   for (const r of next.changed) log(`  changed  ${r}`);
   for (const r of next.added) log(`  new      ${r}`);

@@ -41,6 +41,7 @@ import {
   isoWithOffset,
   readTable,
   renderTable,
+  resolveStamp,
   updateTable,
 } from '../../../scripts/generate-route-lastmod.mjs';
 import {
@@ -239,6 +240,30 @@ describe('route content table: a second run is a no op', () => {
 
   it('writes stamps in the one form the table accepts', () => {
     expect(isoWithOffset(new Date('2026-12-06T18:14:40Z'))).toMatch(ISO_WITH_OFFSET);
+  });
+});
+
+describe('route content table: --stamp', () => {
+  const now = new Date('2026-12-06T20:00:00Z');
+  it('defaults to now and accepts a past instant in the table form', () => {
+    expect(resolveStamp([], now)).toEqual({ stamp: isoWithOffset(now) });
+    expect(resolveStamp(['--stamp', '2026-12-06T13:36:53-05:00'], now)).toEqual({ stamp: '2026-12-06T13:36:53-05:00' });
+  });
+  it('refuses a missing, malformed or future stamp', () => {
+    for (const argv of [['--stamp'], ['--stamp', '2026-12-06'], ['--stamp', '2026-12-06T13:36:53Z'], ['--stamp', '2026-12-07T00:00:00-05:00']]) {
+      expect(resolveStamp(argv, now), argv.join(' ')).toHaveProperty('error');
+    }
+  });
+  it('a stamp dates only the routes whose fingerprint moved', () => {
+    const committed = {
+      '/a/': { hash: 'a'.repeat(64), lastmod: '2026-10-01T00:00:00+00:00' },
+      '/b/': { hash: 'b'.repeat(64), lastmod: '2026-10-02T00:00:00+00:00' },
+    };
+    const fps = new Map([['/a/', 'a'.repeat(64)], ['/b/', 'c'.repeat(64)]]);
+    const next = updateTable(committed, fps, '2026-12-06T13:36:53-05:00');
+    expect(next.changed).toEqual(['/b/']);
+    expect(next.routes['/a/'].lastmod).toBe('2026-10-01T00:00:00+00:00');
+    expect(next.routes['/b/'].lastmod).toBe('2026-12-06T13:36:53-05:00');
   });
 });
 
