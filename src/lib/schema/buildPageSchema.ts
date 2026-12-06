@@ -51,15 +51,14 @@ function faqNode(url: string, faqs: QuickFaq[]) {
  * same URL can disagree. See the 2026-09-08 section of the header in src/lib/seo/sitemapLastmod.mjs.
  *
  * WHY THE TABLE WINS ON EVERY NODE, AND THE CALLER'S PROP ONLY FILLS A GAP. The page level fact
- * this field states is "when did the source of this route last change", and the committed table
- * (src/data/routeLastmod.mjs, the last commit to touch the page module) is the only committed
- * source of that fact. Some twenty templates pass a dateModified prop. Most were literals derived
+ * this field states is "when did this route's content last change", and the committed table
+ * (src/data/routeContent.json since 2026-12-06: content fingerprints of the built HTML, see
+ * scripts/generate-route-lastmod.mjs) is the only committed source of that fact. Some twenty templates pass a dateModified prop. Most were literals derived
  * by hand on 2026-08-24 that never moved again and had drifted from their own page's last commit
  * by weeks; the city template passes a price effective date; and /cost/ computes its prop as the
  * latest price effective date, which on the day this was written (2026-09-03) was NEWER than the
  * page's last commit (2026-08-31). A price effective date is a pricing fact, not a page
- * modification fact, which is exactly why src/data/geoPricing.ts is deliberately excluded from the
- * table: the daily harvest would otherwise push every priced page to "changed today" every day.
+ * modification fact. Under content dating a page moves when a price it PRINTS moves, and only then.
  * The first cut of this change applied the table to WebPage only and left Article on the prop, and
  * the verifier found 23 of 69 pages stating two different dateModified strings, 7 of them on
  * different calendar days. So since 2026-09-08 every dated node routes through this function. The
@@ -72,9 +71,8 @@ function faqNode(url: string, faqs: QuickFaq[]) {
  * none to today, and src/lib/compliance/webpage-datemodified-guard.test.ts scans this file to keep
  * it that way.
  *
- * WRITTEN THE WAY THE SITEMAP WRITES IT. The table stores commit instants with their local offset
- * (15:56:43-04:00), blog frontmatter stores a bare day, and the sitemap integration renders both
- * through toISOString (19:56:43.000Z). Same instant, different bytes. Every node here renders
+ * WRITTEN THE WAY THE SITEMAP WRITES IT. The table stores instants with a numeric offset
+ * (15:56:43-04:00), and the sitemap integration renders them through toISOString (19:56:43.000Z). Same instant, different bytes. Every node here renders
  * through the same call so a byte comparison between any node and the sitemap is zero, which is
  * what the built output half of the guard checks, and a blog post's WebPage and Article carry one
  * identical string rather than a bare day beside a full instant. The Date below is constructed FROM
@@ -83,7 +81,7 @@ function faqNode(url: string, faqs: QuickFaq[]) {
  * vanishing.
  *
  * NO datePublished ON WebPage, ON PURPOSE. Nothing in this repository records when a non blog page
- * was first published. The table holds last commit dates only; a file's first commit is not a
+ * was first published. The table holds last content change dates only; a file's first commit is not a
  * publish date on a site where several pages were rewritten into different pages under the same
  * path; and the hand typed publish dates some guides pass are exactly the class of literal the
  * 2026-08-24 integrity fix exists to police. The Article nodes keep the datePublished their caller
@@ -330,8 +328,9 @@ export function buildPageSchema(args: BuildSchemaArgs): BuiltSchema {
         description: p.description,
         image: p.image ?? `${SITE_URL}/og-image.png`,
         datePublished: p.datePublished,
-        // The table (which for a post is its own frontmatter, read by the sitemap) rendered the
-        // same way as every other node; the post's prop stands in only if the table is silent.
+        // The content table, rendered the same way as every other node; the post's own frontmatter
+        // date stands in only if the table is silent. (Before 2026-12-06 the table entry for a post
+        // WAS its frontmatter; the 2026-12-06 seed carried those values over.)
         dateModified: pageDateModified(args, p.dateModified),
         author: { '@id': ORG_ID },
         publisher: { '@id': ORG_ID },

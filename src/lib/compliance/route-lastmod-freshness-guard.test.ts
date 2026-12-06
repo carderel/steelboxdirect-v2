@@ -1,198 +1,201 @@
 /**
- * ROUTE lastmod FRESHNESS GUARD
- * =============================
+ * ROUTE lastmod FRESHNESS GUARD (content dating, rewritten 2026-12-06)
+ * ====================================================================
  *
- * WHY THIS FILE EXISTS. On 2026-08-28 the sitemap's <lastmod> dates stopped being computed during
- * the build and started being read from a committed table, src/data/routeLastmod.mjs, written by
- * scripts/generate-route-lastmod.mjs. That move fixed a real production failure (Cloudflare Pages
- * clones shallow, the build refused to trust a shallow clone, and 46 of 54 URLs shipped bare on
- * every deploy) and it introduced a new failure mode in exchange, which is what this guard is for.
+ * Owner rule (2026-12-06): a route's lastmod is the moment its rendered CONTENT last changed, and an
+ * overstated date is as bad as an understated one, because Google ignores a lastmod that is not
+ * consistently accurate. The dates live in the committed table src/data/routeContent.json
+ * (route path -> { hash, lastmod }), written by scripts/generate-route-lastmod.mjs from fingerprints
+ * of the built HTML (scripts/route-content.mjs). This guard is what makes that table trustworthy.
  *
- * THE NEW FAILURE MODE. A computed value cannot go stale. A committed one can, silently, and in the
- * one direction nobody notices: a developer edits src/pages/delivery/index.astro, forgets to run
- * the generator, and the sitemap keeps advertising last month's date for a page that changed today.
- * Understating freshness is the safe direction, which is exactly why it never announces itself. Six
- * months of that and the table is a museum piece, the sitemap is telling Google nothing has moved
- * on this site since spring, and every hour of it looked fine. So the rot has to be made loud, and
- * the test suite is where it gets made loud.
+ * WHY IT REPLACED THE OLD VERSION. Until 2026-12-06 this file compared a git file table with git log.
+ * That table dated page MODULES, which understated every page fed by a data module (the home page
+ * FAQ changed in homeFaq.ts and the home page kept an October date). The new staleness test is about
+ * output, not history: if any built page's fingerprint differs from the table, the table is stale.
  *
- * WHAT IT ASSERTS, IN TWO TIERS, and the split matters more than the assertions do.
+ * WHAT IT ASSERTS
+ *   1. The table is well formed: schema version, sorted URL path keys, a sha256 per route, and every
+ *      lastmod a full instant with a numeric offset.
+ *   2. STALENESS BLOCKS THE PUSH. Every prerendered route in dist/ has an entry and its fingerprint
+ *      equals the table's hash; no entry exists for a route the build no longer produces. The
+ *      pre-push gate runs this suite, so a changed page with no table update cannot ship. Without
+ *      dist/ this FAILS rather than skips: a skip would read as a pass while checking nothing.
+ *   3. The fingerprint counts what it should and nothing else: visible text, links, image names and
+ *      JSON-LD count; site chrome, asset hashes, whitespace, dateModified and priceValidUntil do not.
+ *   4. A second run is a no op: updateTable on unchanged fingerprints changes nothing, and stamping
+ *      new dates into a page cannot move its fingerprint.
+ *   5. lastmodFor() answers from the table with no git and no clock involved.
  *
- *   TIER 1, everything that needs no git at all. Shape, sortedness, every key still on disk, every
- *   value a full ISO instant, and, most important of all, that lastmodFor() actually answers from
- *   the committed table with no history present. That last one IS the production bug, expressed as
- *   a test: it is the assertion that would have failed on 2026-08-27 and did not exist to fail.
- *   These run everywhere, including on Cloudflare and in any shallow CI checkout.
- *
- *   TIER 2, the freshness comparison itself, which needs full history and is skipped without it.
- *   The committed table is rebuilt from git and compared entry for entry.
- *
- * WHY TIER 2 SKIPS RATHER THAN FAILS WHEN THE HISTORY IS MISSING. A shallow checkout cannot tell a
- * stale table from a current one. It can only produce a wrong answer, because in a depth 1 clone
- * every file the clone touched reports the clone date and every other file reports nothing, so a
- * comparison there would flag most of the table as newer than recorded and demand a regeneration
- * that would itself be fabricated. A guard that fails for a reason it invented is worse than no
- * guard: it trains people to ignore it. So the check is skipped, the skip is announced on stderr
- * rather than being silent, and tier 1 still runs with real teeth. The developer machine and any
- * full history CI job are where freshness gets verified, and those are the only places a stale
- * table can be created or fixed anyway.
- *
- * WHEN THIS GUARD FAILS, THE FIX IS ALWAYS THE SAME ONE COMMAND: npm run generate:route-lastmod,
- * then commit the diff. Never hand edit the table, and never delete an entry to quiet a failure.
- * An entry deleted from the table does not become undated in a harmless way, it becomes a URL that
- * silently stops carrying freshness information at all.
+ * WHEN THIS GUARD FAILS, THE FIX IS ONE COMMAND: npm run generate:route-lastmod, then commit
+ * src/data/routeContent.json. Never hand edit the table.
  */
 
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { routeLastmod, SCHEMA_VERSION as TABLE_SCHEMA } from '../../data/routeLastmod.mjs';
 import { lastmodFor } from '../seo/sitemapLastmod.mjs';
 import {
-  buildTable,
-  diffTables,
-  gitHistoryIsUsable,
-  OUT_PATH,
+  ISO_WITH_OFFSET,
   SCHEMA_VERSION,
+  TABLE_PATH,
+  isoWithOffset,
+  readTable,
+  renderTable,
+  updateTable,
 } from '../../../scripts/generate-route-lastmod.mjs';
+import { builtRoutes, fingerprint, fingerprintBuild, routeContent } from '../../../scripts/route-content.mjs';
 
-const REPO_ROOT = import.meta.dirname
-  ? join(import.meta.dirname, '..', '..', '..')
-  : process.cwd();
+const REPO_ROOT = import.meta.dirname ? join(import.meta.dirname, '..', '..', '..') : process.cwd();
+const DIST = join(REPO_ROOT, 'dist');
+const FIX = 'npm run generate:route-lastmod, then commit src/data/routeContent.json';
+const NOT_BUILT =
+  'dist/ is not built, so the content table cannot be checked against the pages it dates. Run ' +
+  '`npm run build` first. A skip here would read as a pass while checking nothing.';
 
-const hasGit: boolean = gitHistoryIsUsable();
+const RAW = readFileSync(join(REPO_ROOT, TABLE_PATH), 'utf8');
+const PARSED = JSON.parse(RAW);
+const table: Record<string, { hash: string; lastmod: string }> = readTable();
+const keys = Object.keys(table);
 
-/** The committed table as an object, and as the raw text a reviewer reads in the diff. */
-const table: Record<string, string> = routeLastmod;
-const entries = Object.entries(table);
-const RAW = readFileSync(join(REPO_ROOT, OUT_PATH), 'utf8');
-
-/** The rerun command, spelled once so every failure message says the same thing. */
-const FIX = 'npm run generate:route-lastmod, then commit the result';
-
-if (!hasGit) {
-  console.warn(
-    `[route-lastmod] No usable git history here (missing git, or a shallow clone), so the ` +
-      `freshness comparison is SKIPPED, not passed. ${OUT_PATH} is checked for shape and for ` +
-      `serving dates without git, which is all this environment can honestly verify.`,
-  );
-}
-
-/**
- * A representative spread of URLs: the home page, both stalled commercial pages, a nested static
- * page, both dynamic routes, and a post. Deliberately the same list the sitemap guard samples.
- */
-const SAMPLE_URLS = [
-  'https://steelboxdirect.com/',
-  'https://steelboxdirect.com/delivery/',
-  'https://steelboxdirect.com/container-buying-guide/',
-  'https://steelboxdirect.com/cost/',
-  'https://steelboxdirect.com/size/calculator/',
-  'https://steelboxdirect.com/for/farmers/',
-  'https://steelboxdirect.com/locations/ohio/dayton-shipping-containers/',
-  'https://steelboxdirect.com/shipping-containers-for-sale/20-foot-shipping-container/',
-  'https://steelboxdirect.com/blog/wind-and-water-tight-explained/',
-];
-
-describe('route lastmod guard: the committed table is well formed', () => {
-  it('exists, carries a matching schema version, and is not thin', () => {
-    expect(existsSync(join(REPO_ROOT, OUT_PATH)), `${OUT_PATH} should exist`).toBe(true);
-    expect(TABLE_SCHEMA, 'the table schema version must match the generator').toBe(SCHEMA_VERSION);
-    expect(entries.length, 'the table should cover most of the site').toBeGreaterThan(35);
+describe('route content table: well formed', () => {
+  it('exists, carries the generator schema version, and is not thin', () => {
+    expect(PARSED.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(keys.length, 'the table should cover the site').toBeGreaterThan(50);
   });
 
-  it('records a full ISO instant for every entry, never a partial or a placeholder', () => {
-    const bad = entries.filter(([, iso]) => !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/.test(iso));
-    expect(bad.map(([f, iso]) => `${f} = ${iso}`), 'malformed dates in the table').toEqual([]);
+  it('keys are URL paths, sorted, and every entry has a sha256 and a full instant with offset', () => {
+    expect(keys).toEqual([...keys].sort());
+    const bad = keys.filter(
+      (k) => !/^\/([^?#\s]*\/)?$/.test(k) || !/^[0-9a-f]{64}$/.test(table[k].hash) || !ISO_WITH_OFFSET.test(table[k].lastmod),
+    );
+    expect(bad, 'malformed table entries').toEqual([]);
   });
 
-  it('points only at files that still exist, so no deleted page keeps a date', () => {
-    const orphans = entries.map(([f]) => f).filter((f) => !existsSync(join(REPO_ROOT, f)));
-    expect(orphans, `these table keys no longer exist on disk. Fix: ${FIX}`).toEqual([]);
+  it('is written exactly as the generator renders it, so diffs read one route per line', () => {
+    expect(RAW).toBe(renderTable(table));
   });
 
-  it('keys only route producing modules, under src/pages or src/content/blog', () => {
-    const stray = entries
-      .map(([f]) => f)
-      .filter((f) => !/^src\/(pages|content\/blog)\//.test(f) || !/\.(astro|md|mdx)$/.test(f));
-    expect(stray, 'only page modules and blog entries belong in this table').toEqual([]);
-  });
-
-  it('is sorted and one entry per line, so the diff reads as which pages changed', () => {
-    const keys = entries.map(([f]) => f);
-    expect(keys, 'the table must be written sorted by path').toEqual([...keys].sort());
-    // Parsing the raw text and getting the same set back proves the object literal really is one
-    // entry per line. A serialiser that collapsed it onto fewer lines would still import fine and
-    // would make every regeneration look like a rewrite of the whole file in review.
-    const parsed = [...RAW.matchAll(/^ {2}'([^']+)': '([^']+)',$/gm)].map((m) => m[1]);
-    expect(parsed).toEqual(keys);
+  it('dates no route in the future', () => {
+    const now = Date.now();
+    expect(keys.filter((k) => Date.parse(table[k].lastmod) > now)).toEqual([]);
   });
 });
 
-describe('route lastmod guard: the build reads data, and never asks git', () => {
-  /**
-   * The regression this exists to catch is not hypothetical. It is what shipped on 2026-08-27, and
-   * the tempting fix for any future gap in the table is to reach back for git at build time.
-   */
-  const derivation = readFileSync(join(REPO_ROOT, 'src/lib/seo/sitemapLastmod.mjs'), 'utf8');
-
-  it('the derivation module spawns no process, so a shallow clone changes nothing', () => {
-    expect(derivation, 'must not import child_process').not.toMatch(/node:child_process|['"]child_process['"]/);
-    expect(derivation, 'must not spawn or exec anything').not.toMatch(/exec(File)?Sync|spawnSync|execSync/);
-  });
-
-  it('the derivation module reads the committed table', () => {
-    expect(derivation).toMatch(/from '\.\.\/\.\.\/data\/routeLastmod\.mjs'/);
-    expect(derivation).toMatch(/routeLastmod/);
-  });
-
-  it('serves a date for the sampled URLs with no git involved at all', () => {
-    // Nothing in this test touches git, and nothing in the call path can. If this passes in a
-    // developer checkout it passes on Cloudflare, which is the entire point of the change.
-    const dated = SAMPLE_URLS.filter((u) => typeof lastmodFor(u) === 'string');
-    expect(dated, 'every sampled URL should carry a lastmod from the committed table').toEqual(
-      SAMPLE_URLS,
-    );
-  });
-
-  it('resolves a URL to its own module date, not to some shared one', () => {
-    expect(lastmodFor('https://steelboxdirect.com/delivery/')).toBe(
-      table['src/pages/delivery/index.astro'],
-    );
-    expect(lastmodFor('https://steelboxdirect.com/')).toBe(table['src/pages/index.astro']);
-    expect(lastmodFor('https://steelboxdirect.com/locations/ohio/dayton-shipping-containers/')).toBe(
-      table['src/pages/locations/[state]/[citySlug].astro'],
-    );
-  });
-
-  it('still omits rather than invents when a URL is not in the table', () => {
-    expect(lastmodFor('https://steelboxdirect.com/no-such-page/')).toBeUndefined();
-  });
-});
-
-describe('route lastmod guard: the table is not stale (needs full git history)', () => {
-  it.skipIf(!hasGit)('every recorded date matches the last commit that touched that file', () => {
-    const derived = buildTable();
-    const diff = diffTables(entries, derived);
+describe('route content table: not stale (blocks the push)', () => {
+  it('every built route has an entry whose hash matches its current content, and nothing extra', () => {
+    if (!existsSync(DIST)) throw new Error(NOT_BUILT);
+    const built = fingerprintBuild(DIST);
+    expect(built.size, 'dist/ should hold a whole build').toBeGreaterThan(50);
+    const stale = [...built].filter(([r, h]) => table[r] && table[r].hash !== h).map(([r]) => `  changed  ${r}`);
+    const missing = [...built.keys()].filter((r) => !table[r]).map((r) => `  new      ${r}`);
+    const removed = keys.filter((r) => !built.has(r)).map((r) => `  dropped  ${r}`);
     expect(
-      [...diff.stale, ...diff.missing, ...diff.removed],
-      [
-        '',
-        `ROUTE LASTMOD FRESHNESS GUARD: ${OUT_PATH} no longer matches git history.`,
-        'A page changed and the table did not, so the sitemap is advertising an old date for it.',
-        `Fix: ${FIX}. Do not hand edit the table.`,
-        '',
-        ...diff.stale.map((l: string) => `  stale    ${l}`),
-        ...diff.missing.map((l: string) => `  missing  ${l}`),
-        ...diff.removed.map((l: string) => `  dropped  ${l}`),
-        '',
-      ].join('\n'),
+      [...stale, ...missing, ...removed],
+      ['', 'ROUTE CONTENT TABLE IS STALE: built content differs from src/data/routeContent.json.', `Fix: ${FIX}.`, ''].join('\n'),
     ).toEqual([]);
   });
 
-  it.skipIf(!hasGit)('covers every route module that git has ever seen a commit for', () => {
-    const derived = buildTable();
-    expect(derived.length, 'the derivation itself should not come back empty').toBeGreaterThan(35);
-    expect(entries.length).toBe(derived.length);
+  it('server rendered routes are never in the table (no built HTML, nothing to date)', () => {
+    if (!existsSync(DIST)) throw new Error(NOT_BUILT);
+    expect(builtRoutes(DIST).has('/price/')).toBe(false);
+    expect(table['/price/']).toBeUndefined();
+  });
+});
+
+describe('route content fingerprint: counts content, ignores noise', () => {
+  const page = (o: { title?: string; body?: string; ld?: object; footer?: string; nav?: string; img?: string } = {}) =>
+    `<!DOCTYPE html><html><head><title>${o.title ?? 'Delivery'}</title>` +
+    `<meta name="description" content="How delivery works">` +
+    `<script type="application/ld+json">${JSON.stringify(o.ld ?? { '@type': 'WebPage', name: 'Delivery', dateModified: '2026-11-01T00:00:00.000Z' })}</script>` +
+    `<script>window.x=${Math.random()}</script></head><body>` +
+    `<nav>${o.nav ?? 'Home Sizes'}</nav><main class="a" data-astro-cid-x>` +
+    `<h1>Delivery</h1><p>${o.body ?? 'Almost all deliveries take about two weeks.'}</p>` +
+    `<img src="${o.img ?? '/_astro/rig.dBtJBKCH_Z9M0kK.webp'}" alt="Rig"><a href="/quote/">Quote</a>` +
+    `<style>.a{color:red}</style></main><section class="qf"><h2>Quick Facts</h2></section>` +
+    `<footer class="site">${o.footer ?? 'Footer v1'}</footer></body></html>`;
+
+  it('is stable across whitespace, asset hashes, chrome, scripts and the volatile JSON-LD keys', () => {
+    const base = fingerprint(page());
+    expect(fingerprint(page().replace(/<p>/g, '<p>\n   '))).toBe(base);
+    expect(fingerprint(page({ img: '/_astro/rig.Zz99Yy88_Q1w2E3.webp' }))).toBe(base);
+    expect(fingerprint(page({ footer: 'Footer v2, new link' }))).toBe(base);
+    expect(fingerprint(page({ nav: 'Home Sizes Blog' }))).toBe(base);
+    expect(
+      fingerprint(page({ ld: { '@type': 'WebPage', name: 'Delivery', dateModified: '2027-04-01T04:00:00.000Z', priceValidUntil: '2027-12-06' } })),
+      'dateModified and priceValidUntil must not count, or every stamp would restamp',
+    ).toBe(base);
+  });
+
+  it('moves on visible text, title, image swaps and real JSON-LD changes', () => {
+    const base = fingerprint(page());
+    expect(fingerprint(page({ body: 'Almost all deliveries take about two weeks. In winter, snow can move a date.' }))).not.toBe(base);
+    expect(fingerprint(page({ title: 'Delivery guide' }))).not.toBe(base);
+    expect(fingerprint(page({ img: '/_astro/new-rig.dBtJBKCH_Z9M0kK.webp' }))).not.toBe(base);
+    expect(fingerprint(page({ ld: { '@type': 'WebPage', name: 'Delivery requirements' } }))).not.toBe(base);
+  });
+
+  it('includes the Quick Facts card and excludes the footer on a real built page', () => {
+    if (!existsSync(DIST)) throw new Error(NOT_BUILT);
+    const html = readFileSync(join(DIST, 'delivery', 'index.html'), 'utf8');
+    const content = routeContent(html);
+    expect(content).toContain('Quick Facts');
+    expect(content).toContain('Almost all deliveries take about two weeks');
+    expect(content).not.toMatch(/dateModified/);
+    expect(content).not.toMatch(/\/_astro\/[^\s"]+\.[A-Za-z0-9-]{8}_[A-Za-z0-9-]+\.webp/);
+  });
+});
+
+describe('route content table: a second run is a no op', () => {
+  it('updateTable on unchanged fingerprints changes nothing and keeps every date', () => {
+    const fps = new Map(keys.map((k) => [k, table[k].hash]));
+    const next = updateTable(table, fps, '2099-01-01T00:00:00+00:00');
+    expect(next.count).toBe(0);
+    expect(next.routes).toEqual(table);
+  });
+
+  it('stamps only the routes whose fingerprint moved, adds new ones, drops gone ones', () => {
+    const committed = {
+      '/a/': { hash: 'a'.repeat(64), lastmod: '2026-10-01T10:00:00-04:00' },
+      '/b/': { hash: 'b'.repeat(64), lastmod: '2026-10-01T10:00:00-04:00' },
+      '/gone/': { hash: 'c'.repeat(64), lastmod: '2026-10-01T10:00:00-04:00' },
+    };
+    const fps = new Map([
+      ['/a/', 'a'.repeat(64)],
+      ['/b/', 'd'.repeat(64)],
+      ['/new/', 'e'.repeat(64)],
+    ]);
+    const now = '2026-12-06T13:00:00-05:00';
+    const next = updateTable(committed, fps, now);
+    expect(next.routes['/a/'].lastmod).toBe('2026-10-01T10:00:00-04:00');
+    expect(next.routes['/b/']).toEqual({ hash: 'd'.repeat(64), lastmod: now });
+    expect(next.routes['/new/']).toEqual({ hash: 'e'.repeat(64), lastmod: now });
+    expect(next.removed).toEqual(['/gone/']);
+    const again = updateTable(next.routes, fps, '2026-12-07T09:00:00-05:00');
+    expect(again.count, 'the second run must change nothing').toBe(0);
+  });
+
+  it('writes stamps in the one form the table accepts', () => {
+    expect(isoWithOffset(new Date('2026-12-06T18:14:40Z'))).toMatch(ISO_WITH_OFFSET);
+  });
+});
+
+describe('route content table: the build reads data, never git or a clock', () => {
+  it('lastmodFor answers from the table for real routes', () => {
+    for (const route of ['/', '/delivery/', '/locations/ohio/dayton-shipping-containers/', '/blog/wind-and-water-tight-explained/']) {
+      expect(table[route], route).toBeTruthy();
+      expect(lastmodFor(`https://steelboxdirect.com${route}`)).toBe(table[route].lastmod);
+    }
+  });
+
+  it('omits rather than invents when a URL is not in the table', () => {
+    expect(lastmodFor('https://steelboxdirect.com/no-such-page/')).toBeUndefined();
+  });
+
+  it('the render path spawns no process', () => {
+    for (const rel of ['src/lib/seo/sitemapLastmod.mjs', 'src/lib/seo/lastmodResolve.mjs']) {
+      const src = readFileSync(join(REPO_ROOT, rel), 'utf8');
+      expect(src, rel).not.toMatch(/node:child_process|['"]child_process['"]/);
+      expect(src, rel).not.toMatch(/exec(File)?Sync|spawnSync/);
+    }
   });
 });

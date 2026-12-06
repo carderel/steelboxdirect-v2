@@ -92,7 +92,7 @@ describe('fabricated-dates guard: the retired literal is gone from src/', () => 
 });
 
 describe('fabricated-dates guard: buildPageSchema invents no dates', () => {
-  /** A route absent from src/data/routeLastmod.mjs, so only caller supplied dates could appear. */
+  /** A route absent from src/data/routeContent.json, so only caller supplied dates could appear. */
   const UNLISTED_URL = 'https://steelboxdirect.com/no-such-guide/';
 
   const guideWithoutDates = () =>

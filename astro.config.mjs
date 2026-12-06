@@ -74,14 +74,13 @@ export default defineConfig({
     // serialize adds <lastmod>, which until 2026-08-28 no entry carried. lastmod is the field
     // Google's scheduler reads to decide a recrawl is worth doing, and /delivery/ plus
     // /container-buying-guide/ were both sitting at "Discovered, currently not indexed" with last
-    // crawled = never. The dates are derived, never generated: blog posts use their own
-    // frontmatter, other routes use the last commit that touched the page module, and any URL
-    // whose date cannot be established truthfully ships bare exactly as it did before. Stamping
-    // every URL with the build time would have been one line and would have been a lie about 51
-    // of 52 pages, which is the failure the fabricated-dates guard exists to prevent. The full
-    // reasoning, including why imported layouts and data modules are deliberately excluded and
-    // what happens in a shallow clone, is in the header of src/lib/seo/sitemapLastmod.mjs, and
-    // src/lib/compliance/sitemap-lastmod-guard.test.ts holds both halves in place.
+    // crawled = never. Since 2026-12-06 each date is the moment that route's rendered CONTENT
+    // last changed, read from the committed table src/data/routeContent.json, which
+    // scripts/generate-route-lastmod.mjs writes from fingerprints of the built HTML. Any URL the
+    // table does not know ships bare. Stamping every URL with the build time would have been one
+    // line and a lie about nearly every page, which is the failure the fabricated-dates guard
+    // exists to prevent. Reasoning: the header of src/lib/seo/sitemapLastmod.mjs;
+    // src/lib/compliance/sitemap-lastmod-guard.test.ts holds it in place.
     //
     // changefreq and priority stay off. Google has said publicly it ignores both, and unlike
     // lastmod neither can be derived from anything this repository actually knows.

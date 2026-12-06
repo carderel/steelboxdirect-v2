@@ -54,40 +54,59 @@
  * independent git log, is a real freshness check in itself, but it is a check of one file and the
  * other guard checks all of them.
  *
+ * WHAT CHANGED ON 2026-12-06 (owner rule: date by CONTENT). The committed table is now
+ * src/data/routeContent.json, route path -> { hash, lastmod }, written by
+ * scripts/generate-route-lastmod.mjs from fingerprints of the built HTML. Guard changes:
+ *   - The clock scan list is the RENDER path: astro.config.mjs, sitemapLastmod.mjs, lastmodResolve.mjs
+ *     and the table. The generator left the list on purpose: it is the one writer, and stamping the
+ *     moment content changed is its job. It only stamps routes whose fingerprint moved, and
+ *     route-lastmod-freshness-guard.test.ts holds that.
+ *   - Assertion 2 compares the delivery page with the committed table instead of a git log.
+ *   - Blog posts read the same table as every route; the frontmatter test now checks that.
+ *   - The [param]/index routing regression test became a route key test: the table is keyed by URL.
+ *
  * If assertion 2 or 3 fails in a checkout with no git history, the answer is never to fill the gap
  * with a generated date. Omission is the supported outcome: the module returns undefined and the
  * entry ships bare.
  */
 
 import { describe, it, expect } from 'vitest';
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { lastmodFor, serializeWithLastmod } from '../seo/sitemapLastmod.mjs';
-import { resolvePageFileIn } from '../seo/lastmodResolve.mjs';
+import { routeKey } from '../seo/lastmodResolve.mjs';
 import { indexableCategorySlugs } from '../seo/blogCategoryIndexing.mjs';
-// gitHistoryIsUsable now lives with the derivation, in the generator, because the build no longer
-// asks git anything. One implementation of the shallow clone test, imported by every guard that
-// needs it, is the only way the answer stays consistent across them.
-import { gitHistoryIsUsable } from '../../../scripts/generate-route-lastmod.mjs';
 
 const REPO_ROOT = import.meta.dirname
   ? join(import.meta.dirname, '..', '..', '..')
   : process.cwd();
 
-/** Every file that can put a lastmod into the sitemap: the wiring, the reader, the writer, the data. */
+/**
+ * Every file on the RENDER path that puts a lastmod into the sitemap: the wiring, the reader, the
+ * resolver, the data. The writer (scripts/generate-route-lastmod.mjs) is deliberately not here; see
+ * the 2026-12-06 note in the header.
+ */
 const SITEMAP_SOURCES = [
   'astro.config.mjs',
   'src/lib/seo/sitemapLastmod.mjs',
-  'scripts/generate-route-lastmod.mjs',
-  'src/data/routeLastmod.mjs',
+  'src/lib/seo/lastmodResolve.mjs',
+  'src/data/routeContent.json',
 ];
+
+/** The committed content table, route path -> lastmod. */
+const TABLE: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    JSON.parse(readFileSync(join(REPO_ROOT, 'src/data/routeContent.json'), 'utf8')).routes as Record<
+      string,
+      { lastmod: string }
+    >,
+  ).map(([route, v]) => [route, v.lastmod]),
+);
 
 const read = (rel: string) => readFileSync(join(REPO_ROOT, rel), 'utf8');
 
 const CONFIG = read('astro.config.mjs');
 
-const hasGit = gitHistoryIsUsable();
 
 /** A representative spread: static pages, a nested static page, both dynamic routes, a post. */
 const SAMPLE_URLS = [
@@ -152,26 +171,19 @@ describe('sitemap lastmod guard: no build clock in the sitemap path', () => {
 });
 
 describe('sitemap lastmod guard: the dates are derived from real history', () => {
-  it.skipIf(!hasGit)('matches an independent git log for the delivery page', () => {
-    const expected = execFileSync(
-      'git',
-      ['log', '-1', '--format=%cI', '--', 'src/pages/delivery/index.astro'],
-      { cwd: REPO_ROOT, encoding: 'utf8' },
-    ).trim();
-    expect(expected).not.toBe('');
+  it('matches the committed content table for the delivery page', () => {
+    const expected = TABLE['/delivery/'];
+    expect(expected, '/delivery/ should be in src/data/routeContent.json').toBeTruthy();
     expect(lastmodFor('https://steelboxdirect.com/delivery/')).toBe(expected);
   });
 
-  it('takes a blog post date from its own frontmatter, not from the [...slug] template', () => {
-    const fm = read('src/content/blog/wind-and-water-tight-explained.md');
-    const declared = /^(?:updatedDate|pubDate):\s*['"]?(\d{4}-\d{2}-\d{2})/m.exec(fm);
-    expect(declared).not.toBeNull();
-    expect(lastmodFor('https://steelboxdirect.com/blog/wind-and-water-tight-explained/')).toBe(
-      declared![1],
-    );
+  it('takes a blog post date from the content table, per post URL', () => {
+    const url = 'https://steelboxdirect.com/blog/wind-and-water-tight-explained/';
+    expect(TABLE['/blog/wind-and-water-tight-explained/']).toBeTruthy();
+    expect(lastmodFor(url)).toBe(TABLE['/blog/wind-and-water-tight-explained/']);
   });
 
-  it.skipIf(!hasGit)('gives the two Discovered-not-indexed pages a lastmod at all', () => {
+  it('gives the two Discovered-not-indexed pages a lastmod at all', () => {
     for (const url of [
       'https://steelboxdirect.com/delivery/',
       'https://steelboxdirect.com/container-buying-guide/',
@@ -180,7 +192,7 @@ describe('sitemap lastmod guard: the dates are derived from real history', () =>
     }
   });
 
-  it.skipIf(!hasGit)('does not hand the whole site one shared date', () => {
+  it('does not hand the whole site one shared date', () => {
     const values = SAMPLE_URLS.map((u) => lastmodFor(u)).filter(Boolean);
     expect(values.length).toBeGreaterThan(6);
     expect(
@@ -189,27 +201,16 @@ describe('sitemap lastmod guard: the dates are derived from real history', () =>
     ).toBeGreaterThan(2);
   });
 
-  // Regression, 2026-10-06: the last segment only ever tried [param] FILES, so a [param]/index
-  // module (every state hub) resolved to nothing and the 22 hubs shipped with no lastmod.
-  it('resolves a [param]/index.astro route, so the state hubs carry a lastmod', () => {
-    const listing = [
-      'src/pages/locations/[state]/[citySlug].astro',
-      'src/pages/locations/[state]/index.astro',
-      'src/pages/locations/index.astro',
-      'src/pages/permits/[state]/index.astro',
-      'src/pages/permits/index.astro',
-    ];
-    expect(resolvePageFileIn(listing, 'src/pages', ['locations', 'ohio'])).toBe(
-      'src/pages/locations/[state]/index.astro',
-    );
-    expect(resolvePageFileIn(listing, 'src/pages', ['permits', 'kentucky'])).toBe(
-      'src/pages/permits/[state]/index.astro',
-    );
-    expect(resolvePageFileIn(listing, 'src/pages', ['locations'])).toBe(
-      'src/pages/locations/index.astro',
-    );
-    expect(resolvePageFileIn(listing, 'src/pages', ['locations', 'ohio', 'x'])).toBe(
-      'src/pages/locations/[state]/[citySlug].astro',
+  // Regression, 2026-10-06: the state hubs once shipped with no lastmod. Since 2026-12-06 the table
+  // is keyed by URL path, so the check is that the key normalisation finds them, with or without
+  // the trailing slash.
+  it('keys routes by URL path, so the state hubs carry a lastmod', () => {
+    expect(routeKey('/locations/ohio')).toBe('/locations/ohio/');
+    expect(routeKey('/locations/ohio/')).toBe('/locations/ohio/');
+    expect(routeKey('/')).toBe('/');
+    expect(routeKey('/sitemap-index.xml')).toBe('/sitemap-index.xml');
+    expect(lastmodFor('https://steelboxdirect.com/locations/ohio')).toBe(
+      lastmodFor('https://steelboxdirect.com/locations/ohio/'),
     );
     for (const url of [
       'https://steelboxdirect.com/locations/ohio/',

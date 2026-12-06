@@ -7,10 +7,9 @@
  * same date. Shape and resolver: src/lib/seo/lastmodResolve.mjs.
  */
 declare module 'virtual:route-lastmod-index' {
+  /** Route path ("/delivery/") to the ISO instant its rendered content last changed. */
   const index: {
-    commits: Record<string, string>;
-    posts: Record<string, string>;
-    pageFiles: string[];
+    routes: Record<string, string>;
   };
   export default index;
 }

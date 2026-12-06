@@ -35,9 +35,9 @@
  * those, are exempt there. Detection is from the page source, never a typed URL list, so the next
  * SSR page is handled without editing this file. A prerendered URL with no HTML still fails. The
  * exempt routes are instead held by the source level block below: each must render through
- * BaseLayout, which calls buildPageSchema with the request URL, pass no dateModified of its own,
- * have a committed table entry, and produce, through the same builder, a WebPage dateModified equal
- * to the sitemap's lastmod. A real render test was not used: vitest here runs without the Astro
+ * BaseLayout, which calls buildPageSchema with the request URL, pass no dateModified of its own, and
+ * (since 2026-12-06, content dating) have NO table entry, so neither the sitemap nor the builder
+ * states a date for it: there is no built HTML to fingerprint, and omission is the supported answer. A real render test was not used: vitest here runs without the Astro
  * Vite plugin, so it cannot compile an .astro module.
  *
  * WHY THE BUILT OUTPUT HALF SKIPS WITHOUT dist/. It compares HTML to XML that only a build writes.
@@ -51,9 +51,8 @@ import { join } from 'node:path';
 import { buildPageSchema } from '../schema/buildPageSchema';
 import type { BuildSchemaArgs } from '../schema/types';
 import { lastmodFor, buildLastmodIndex } from '../seo/sitemapLastmod.mjs';
-import { lastmodIn, resolvePageFileIn, PAGES_DIR } from '../seo/lastmodResolve.mjs';
+import { lastmodIn } from '../seo/lastmodResolve.mjs';
 import lastmodIndex from 'virtual:route-lastmod-index';
-import { routeLastmod } from '../../data/routeLastmod.mjs';
 
 const REPO_ROOT = import.meta.dirname
   ? join(import.meta.dirname, '..', '..', '..')
@@ -64,6 +63,20 @@ const SCHEMA_SOURCE = 'src/lib/schema/buildPageSchema.ts';
 /** Every file between the table and the WebPage node that could put a date there. */
 const SCANNED_SOURCES = [SCHEMA_SOURCE, 'src/lib/seo/lastmodResolve.mjs', 'src/lib/seo/sitemapLastmod.mjs'];
 const DIST = join(REPO_ROOT, 'dist');
+const PAGES_DIR = 'src/pages';
+
+/**
+ * The committed content table, route path -> lastmod (2026-12-06: dates are content change instants
+ * written by scripts/generate-route-lastmod.mjs; the old file keyed git table is retired).
+ */
+const routeTable: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    JSON.parse(readFileSync(join(REPO_ROOT, 'src/data/routeContent.json'), 'utf8')).routes as Record<
+      string,
+      { lastmod: string }
+    >,
+  ).map(([route, v]) => [route, v.lastmod]),
+);
 const SITEMAP = join(DIST, 'sitemap-0.xml');
 
 type Node = Record<string, any>;
@@ -90,7 +103,7 @@ function build(path: string, extra: Partial<BuildSchemaArgs> = {}) {
 
 /** The newest instant the table records. Nothing on the site may claim to be newer. */
 const NEWEST_TABLE_INSTANT = Math.max(
-  ...Object.values(routeLastmod as Record<string, string>).map((iso) => Date.parse(iso)),
+  ...Object.values(routeTable).map((iso) => Date.parse(iso)),
 );
 
 /** The same spread the two sitemap guards sample, minus the blog post, which has its own test. */
@@ -120,11 +133,11 @@ describe('webpage dateModified guard: a known route carries the sitemap date', (
 
   it('the homepage and a city page read the very table entries the sitemap reads', () => {
     expect(webPageOf(build('/').graph).dateModified).toBe(
-      asSitemapWrites(routeLastmod['src/pages/index.astro']),
+      asSitemapWrites(routeTable['/']),
     );
     const { graph } = build(CITY_PATH, { page: { kind: 'city', city, faqs: [{ q: 'Deliver?', a: 'Yes.' }] } });
     expect(webPageOf(graph).dateModified).toBe(
-      asSitemapWrites(routeLastmod['src/pages/locations/[state]/[citySlug].astro']),
+      asSitemapWrites(routeTable[CITY_PATH]),
     );
   });
 
@@ -181,12 +194,18 @@ describe('webpage dateModified guard: a known route carries the sitemap date', (
     expect(webPageOf(graph).dateModified).toBe(expected);
   });
 
-  it('a blog post keeps its frontmatter date, which is also what the sitemap states', () => {
+  // Changed 2026-12-06: a post's lastmod is its content change instant from the table, like every
+  // route (before, the table entry for a post WAS its frontmatter date, and the seed carried those
+  // values over). The frontmatter date is still what datePublished states, and stands in for
+  // dateModified only where the table is silent.
+  it('a blog post states its table date on every node, the same date the sitemap states', () => {
     const slug = 'wind-and-water-tight-explained';
     const fm = read(`src/content/blog/${slug}.md`);
     const declared = /^(?:updatedDate|pubDate):\s*['"]?(\d{4}-\d{2}-\d{2})/m.exec(fm)![1];
     const path = `/blog/${slug}/`;
-    expect(lastmodFor(`${SITE}${path}`)).toBe(declared);
+    const tableDate = routeTable[path];
+    expect(tableDate, `${path} should be in the content table`).toBeTruthy();
+    expect(lastmodFor(`${SITE}${path}`)).toBe(tableDate);
     const { graph } = build(path, {
       datePublished: declared,
       dateModified: declared,
@@ -195,8 +214,8 @@ describe('webpage dateModified guard: a known route carries the sitemap date', (
         datePublished: declared, dateModified: declared, takeaways: [], faqs: [],
       },
     });
-    expect(webPageOf(graph).dateModified).toBe(asSitemapWrites(declared));
-    expect(articleOf(graph).dateModified).toBe(asSitemapWrites(declared));
+    expect(webPageOf(graph).dateModified).toBe(asSitemapWrites(tableDate));
+    expect(articleOf(graph).dateModified).toBe(asSitemapWrites(tableDate));
     expect(articleOf(graph).datePublished).toBe(declared);
   });
 
@@ -256,8 +275,9 @@ describe('webpage dateModified guard: never the clock', () => {
 
   it('the index served into the bundle is the index the sitemap resolved against', () => {
     expect(lastmodIndex).toEqual(buildLastmodIndex());
-    expect(lastmodIndex.pageFiles.length).toBeGreaterThan(30);
-    expect(Object.keys(lastmodIndex.posts).length).toBeGreaterThan(5);
+    // Changed 2026-12-06: the index is { routes } keyed by URL path, read from the content table.
+    expect(Object.keys(lastmodIndex.routes).length).toBeGreaterThan(50);
+    expect(lastmodIndex.routes).toEqual(routeTable);
   });
 
   it('no file on the path constructs a Date with no argument', () => {
@@ -307,15 +327,19 @@ describe('webpage dateModified guard: never the clock', () => {
 const SSR_DECLARATION = /^\s*export\s+const\s+prerender\s*=\s*false\b/m;
 const isServerRendered = (pageFile: string) => SSR_DECLARATION.test(read(pageFile));
 
-/** Every route producing module the lastmod index knows that renders per request. */
-const SSR_PAGE_FILES: string[] = (lastmodIndex.pageFiles as string[]).filter(isServerRendered);
-
-/** The module that renders a sitemap URL, by the very walk the lastmod resolver uses. */
-function pageFileFor(loc: string): string | null {
-  const segments = new URL(loc).pathname.split('/').filter(Boolean);
-  if (segments.length === 0) return `${PAGES_DIR}/index.astro`;
-  return resolvePageFileIn(lastmodIndex.pageFiles, PAGES_DIR, segments);
+/** Every route producing module under src/pages, repo relative. */
+function pageModules(dir = PAGES_DIR): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(join(REPO_ROOT, dir))) {
+    const rel = `${dir}/${entry}`;
+    if (statSync(join(REPO_ROOT, rel)).isDirectory()) out.push(...pageModules(rel));
+    else if (/\.(astro|md|mdx)$/.test(entry)) out.push(rel);
+  }
+  return out.sort();
 }
+
+/** Every page module that renders per request. */
+const SSR_PAGE_FILES: string[] = pageModules().filter(isServerRendered);
 
 /** src/pages/a/b/index.astro to /a/b/, and src/pages/a.astro to /a/. Null for a [param] route. */
 function staticPathOf(pageFile: string): string | null {
@@ -352,16 +376,18 @@ describe('webpage dateModified guard: server rendered routes take the same path 
     }
   });
 
-  it('every SSR page has a table entry, and the builder states exactly that date for its URL', () => {
+  // Changed 2026-12-06. An SSR route writes no HTML at build time, so it has no content fingerprint
+  // and no content change date. It therefore carries NO lastmod and NO dateModified: omission, the
+  // supported answer, rather than the old page module commit date. (Before, this asserted a table
+  // entry for the module.)
+  it('every SSR page has no table entry, so neither the sitemap nor the builder states a date for it', () => {
     for (const file of SSR_PAGE_FILES) {
       const path = staticPathOf(file);
       expect(path, `${file} is a [param] SSR route; add a sampled URL for it here`).not.toBeNull();
       const url = `${SITE}${path}`;
-      expect(pageFileFor(url), `${url} must route back to ${file}`).toBe(file);
-      const committed = (routeLastmod as Record<string, string>)[file];
-      expect(committed, `${file} needs a committed lastmod entry`).toBeTruthy();
-      expect(lastmodIn(lastmodIndex, url)).toBe(committed);
-      expect(lastmodFor(url), 'the sitemap reads the same entry').toBe(committed);
+      expect(routeTable[path as string], `${path} is server rendered and must not be in the content table`).toBeUndefined();
+      expect(lastmodIn(lastmodIndex, url)).toBeUndefined();
+      expect(lastmodFor(url), 'the sitemap reads the same table').toBeUndefined();
       // A query string, as a submitted form produces, is dropped: BaseLayout passes the canonical
       // host plus the pathname, so the WebPage url and @id carry no query and state the same date.
       const requested = new URL(`${url}?zip=45202`);
@@ -372,9 +398,7 @@ describe('webpage dateModified guard: server rendered routes take the same path 
       expect(String(wpWithQuery.url)).not.toContain('?');
       expect(wpWithQuery['@id']).toBe(`${url}#webpage`);
       for (const graph of [build(path as string).graph, withQuery.graph]) {
-        const stated = webPageOf(graph).dateModified;
-        expect(stated, url).toBe(asSitemapWrites(committed));
-        expect(Date.parse(stated), url).toBeLessThanOrEqual(NEWEST_TABLE_INSTANT);
+        expect('dateModified' in webPageOf(graph), url).toBe(false);
       }
     }
   });
@@ -439,18 +463,10 @@ describe('webpage dateModified guard: the built pages agree with the built sitem
     const dated = entries.filter((e) => e.lastmod);
     expect(dated.length, 'the sitemap should date most of the site').toBeGreaterThan(40);
     const mismatches: string[] = [];
-    const exempt: string[] = [];
     for (const { loc, lastmod } of dated) {
       const file = htmlFor(loc);
-      // EXEMPTION, SSR ONLY. A module declaring `export const prerender = false` renders per
-      // request in the worker, so the build writes no HTML here to compare. Its date is held by the
-      // 'server rendered routes' block above (BaseLayout, buildPageSchema, the shared table). Any
-      // prerendered URL without HTML still falls through and fails.
-      const module = pageFileFor(loc);
-      if (!existsSync(file) && module && SSR_PAGE_FILES.includes(module)) {
-        exempt.push(loc);
-        continue;
-      }
+      // No SSR exemption since 2026-12-06: a server rendered URL is never dated (it has no built
+      // HTML to fingerprint), so every DATED URL must have built HTML to compare against.
       if (!existsSync(file)) {
         mismatches.push(`  ${loc}  (no HTML at ${file})`);
         continue;
@@ -462,8 +478,6 @@ describe('webpage dateModified guard: the built pages agree with the built sitem
     }
     expect(mismatches, ['', 'sitemap <lastmod> and WebPage dateModified disagree:', ...mismatches].join('\n'))
       .toEqual([]);
-    // The exemption must stay narrow: only a handful of SSR URLs, never a silent bulk skip.
-    expect(exempt.length, `exempted ${exempt.join(', ')}`).toBeLessThanOrEqual(SSR_PAGE_FILES.length);
   });
 
   it.skipIf(!hasDist)('the homepage and the Cincinnati page, by name, carry their sitemap date', () => {

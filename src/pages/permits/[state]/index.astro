@@ -65,9 +65,9 @@ const crumbs = [
 const noun = entry.jurisdictionNoun.toLowerCase();
 
 // NO datePublished AND NO dateModified PROP, deliberately. dateModified for every node comes from
-// the committed route lastmod table (src/data/routeLastmod.mjs), which is generated from git
-// history by npm run generate:route-lastmod, and the guide Article emits no date field it was not
-// given. See the fabricated-dates guard.
+// the committed route content table (src/data/routeContent.json), written by
+// npm run generate:route-lastmod from the built HTML, and the guide Article emits no date field it
+// was not given. See the fabricated-dates guard.
 const faqs = [
   {
     q: `Who decides whether a shipping container needs a permit in ${entry.state}?`,
