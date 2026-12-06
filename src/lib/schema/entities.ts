@@ -13,6 +13,9 @@ const SAME_AS = [
   'https://www.facebook.com/SteelBoxDirect/',
   'https://www.pinterest.com/steelboxdirect/',
   'https://www.youtube.com/@steelboxdirect',
+  'https://www.crunchbase.com/organization/steel-box-direct',
+  'https://www.trustpilot.com/review/steelboxdirect.com',
+  'https://www.provenexpert.com/en-us/steel-box-direct/',
 ];
 
 // The machine-readable claim is held to the same scope as the visible one, and to what

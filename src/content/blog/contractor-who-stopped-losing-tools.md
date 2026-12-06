@@ -2,6 +2,7 @@
 title: "The Contractor Who Stopped Losing Tools"
 description: "A Field Story: a Dayton-area contractor lost tools to theft twice in one summer. He fixed it with one locked steel container, right on the job."
 pubDate: 2026-08-28
+updatedDate: 2026-12-06
 category: "Field Stories"
 pillar: "jobsite-tool-security"
 persona: "Contractor"

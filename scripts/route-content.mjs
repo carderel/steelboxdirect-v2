@@ -30,6 +30,7 @@
  *     every stamp change the fingerprint and the next run stamp again, forever. priceValidUntil is
  *     build date plus one year (src/data/pricing.ts) and would change daily with no content change.
  *   - Whitespace differences, and the content hash in /_astro/ asset names.
+ *   - The "checked <date>" tail of the Google reviews sentence (rating and count still count).
  *
  * Pure Node, no dependencies beyond node:crypto, so the guard, the generator and the CI workflow all
  * run the same code. Astro's output is machine written and regular, which is what makes a small
@@ -49,9 +50,24 @@ const SKIP_ELEMENTS = ['script', 'style', 'template', 'noscript'];
 /** Attributes kept, by element. Everything else is styling or build noise. */
 const KEPT_ATTRS = { a: ['href'], img: ['src', 'alt'], iframe: ['src', 'title'], area: ['href', 'alt'] };
 
-/** /_astro/name.HASH.ext and /_astro/name.HASH_HASH.ext -> /_astro/name.ext */
+/**
+ * /_astro/name.HASH.ext and /_astro/name.HASH_HASH.ext -> /_astro/name.ext
+ * Vite hashes are base64url, so "_" and "-" are legal INSIDE the 8 character hash as well as between
+ * the hash and the image-service suffix: name.Bk5mQL_A.jpg, name.D2YR0oq__2cU06M.webp.
+ */
 export function stripAssetHashes(text) {
-  return text.replace(/(\/_astro\/[^"'\s?)]+?)\.[A-Za-z0-9-]{8}(?:_[A-Za-z0-9-]+)?(\.[a-z0-9]+)/g, '$1$2');
+  return text.replace(/(\/_astro\/[^"'\s?)]+?)\.[A-Za-z0-9_-]{8}(?:_[A-Za-z0-9_-]+)?(\.[a-z0-9]+)/g, '$1$2');
+}
+
+/**
+ * The Google reviews sentence (src/data/googleReviews.ts) ends ", checked <Month D, YYYY>". The date
+ * moves on every weekly re-check even when nothing a visitor cares about changed, so it is dropped
+ * from the fingerprint. The rating and the count stay in, so a new review or a rating change still
+ * re-dates the page.
+ */
+const REVIEWS_CHECKED_DATE = /(stars from \d+ Google reviews?), checked [A-Z][a-z]+ \d{1,2}, \d{4}/g;
+export function stripReviewCheckedDate(text) {
+  return text.replace(REVIEWS_CHECKED_DATE, '$1');
 }
 
 function stripVolatile(value) {
@@ -97,7 +113,7 @@ function bodyTokens(fragment) {
   const tokens = [];
   for (const m of s.matchAll(/<([a-zA-Z][\w-]*)\b[^>]*>|<\/[^>]+>|([^<]+)/g)) {
     if (m[2] !== undefined) {
-      const text = m[2].replace(/\s+/g, ' ').trim();
+      const text = stripReviewCheckedDate(m[2].replace(/\s+/g, ' ').trim());
       if (text) tokens.push(text);
       continue;
     }

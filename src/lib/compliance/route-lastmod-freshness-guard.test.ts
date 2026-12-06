@@ -31,7 +31,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { lastmodFor } from '../seo/sitemapLastmod.mjs';
 import {
@@ -43,7 +43,14 @@ import {
   renderTable,
   updateTable,
 } from '../../../scripts/generate-route-lastmod.mjs';
-import { builtRoutes, fingerprint, fingerprintBuild, routeContent } from '../../../scripts/route-content.mjs';
+import {
+  builtRoutes,
+  fingerprint,
+  fingerprintBuild,
+  routeContent,
+  stripAssetHashes,
+  stripReviewCheckedDate,
+} from '../../../scripts/route-content.mjs';
 
 const REPO_ROOT = import.meta.dirname ? join(import.meta.dirname, '..', '..', '..') : process.cwd();
 const DIST = join(REPO_ROOT, 'dist');
@@ -134,6 +141,36 @@ describe('route content fingerprint: counts content, ignores noise', () => {
     expect(fingerprint(page({ ld: { '@type': 'WebPage', name: 'Delivery requirements' } }))).not.toBe(base);
   });
 
+  it('strips Vite hashes that contain "_" or "-", with and without the image-service suffix', () => {
+    const cases: Array<[string, string]> = [
+      ['/_astro/rig.dBtJBKCH_Z9M0kK.webp', '/_astro/rig.webp'],
+      ['/_astro/container-corner-block-gravel-pad.D2YR0oq__2cU06M.webp', '/_astro/container-corner-block-gravel-pad.webp'],
+      ['/_astro/20ft-vs-40ft-farm-containers-comparison.Bk5mQL_A.jpg', '/_astro/20ft-vs-40ft-farm-containers-comparison.jpg'],
+      ['/_astro/20ft-vs-40ft-farm-containers-comparison.Bk5mQL_A_Z1pT7ja.webp', '/_astro/20ft-vs-40ft-farm-containers-comparison.webp'],
+      ['/_astro/hero.a-b_c-d_.css', '/_astro/hero.css'],
+    ];
+    for (const [input, out] of cases) expect(stripAssetHashes(input), input).toBe(out);
+  });
+
+  it('every hashed asset in the real build strips to its bare name', () => {
+    if (!existsSync(DIST)) throw new Error(NOT_BUILT);
+    const names = readdirSync(join(DIST, '_astro')).filter((n: string) => /\.(webp|avif|jpe?g|png|svg|gif|css|js)$/.test(n));
+    expect(names.length).toBeGreaterThan(0);
+    const unstripped = names.filter((n: string) => stripAssetHashes(`/_astro/${n}`) === `/_astro/${n}`);
+    expect(unstripped, 'these /_astro/ names kept their hash, so a rebuild would re-date pages').toEqual([]);
+  });
+
+  it('ignores the Google reviews checked date but not the rating or the count', () => {
+    const reviews = (s: string) => page({ body: `Almost all deliveries take about two weeks. ${s}` });
+    const base = fingerprint(reviews('5.0 stars from 11 Google reviews, checked November 9, 2026'));
+    expect(fingerprint(reviews('5.0 stars from 11 Google reviews, checked December 6, 2026')), 'weekly re-check, same count').toBe(base);
+    expect(fingerprint(reviews('5.0 stars from 12 Google reviews, checked December 6, 2026')), 'new review').not.toBe(base);
+    expect(fingerprint(reviews('4.9 stars from 11 Google reviews, checked December 6, 2026')), 'rating moved').not.toBe(base);
+    expect(stripReviewCheckedDate('5.0 stars from 1 Google review, checked May 3, 2027. Profile:')).toBe(
+      '5.0 stars from 1 Google review. Profile:',
+    );
+  });
+
   it('includes the Quick Facts card and excludes the footer on a real built page', () => {
     if (!existsSync(DIST)) throw new Error(NOT_BUILT);
     const html = readFileSync(join(DIST, 'delivery', 'index.html'), 'utf8');
@@ -141,7 +178,7 @@ describe('route content fingerprint: counts content, ignores noise', () => {
     expect(content).toContain('Quick Facts');
     expect(content).toContain('Almost all deliveries take about two weeks');
     expect(content).not.toMatch(/dateModified/);
-    expect(content).not.toMatch(/\/_astro\/[^\s"]+\.[A-Za-z0-9-]{8}_[A-Za-z0-9-]+\.webp/);
+    expect(content).not.toMatch(/\/_astro\/[^\s"]+\.[A-Za-z0-9_-]{8}_[A-Za-z0-9_-]+\.webp/);
   });
 });
 

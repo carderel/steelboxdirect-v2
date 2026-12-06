@@ -2,7 +2,7 @@
 title: "12 Things You Should Never Store in a Shipping Container"
 description: "A shipping container keeps out rain but not heat or cold. Here are 12 things that don't belong inside one, and what to do instead."
 pubDate: 2026-07-06
-updatedDate: 2026-10-23
+updatedDate: 2026-12-06
 category: "Buyer's Guides & How-To"
 pillar: "Container Knowledge & Terminology"
 format: "Listicle"

@@ -71,10 +71,13 @@ describe('globalNodes', () => {
     expect(lb.address.addressLocality).toBe('Cincinnati');
     // hasMap and sameAs sit on the same node the parent link was removed from, so pin them here
     expect(lb.hasMap).toBe('https://maps.google.com/?cid=16337072236475848136');
-    expect(lb.sameAs).toHaveLength(5);
+    expect(lb.sameAs).toHaveLength(8);
     expect(lb.sameAs).toContain('https://www.linkedin.com/company/steel-box-direct/');
     expect(lb.sameAs).toContain('https://www.pinterest.com/steelboxdirect/');
     expect(lb.sameAs).toContain('https://www.youtube.com/@steelboxdirect');
+    expect(lb.sameAs).toContain('https://www.crunchbase.com/organization/steel-box-direct');
+    expect(lb.sameAs).toContain('https://www.trustpilot.com/review/steelboxdirect.com');
+    expect(lb.sameAs).toContain('https://www.provenexpert.com/en-us/steel-box-direct/');
     expect(JSON.stringify(nodes)).not.toContain('aggregateRating');
     expect(JSON.stringify(nodes)).not.toContain('AggregateRating');
   });
