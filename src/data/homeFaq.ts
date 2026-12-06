@@ -89,8 +89,8 @@ export const homeFaqs: HomeFaqItem[] = [
   },
   {
     q: 'How do I pay? Do you offer financing?',
-    a: "Two ways. Buy outright, paid in full up front, with Afterpay available for buyers who qualify so you can pay in installments while we schedule your unit right away. Or rent to own over 12, 24, 36, or 48 months through the Freedom Conex program: no traditional credit check, subject to third-party approval, and the container is yours at the end of the term.",
-    html: 'Two ways. Buy outright, paid in full up front, with Afterpay available for buyers who qualify so you can pay in installments while we schedule your unit right away. Or <a href="/rent-to-own/">rent to own</a> over 12, 24, 36, or 48 months through the Freedom Conex program: no traditional credit check, subject to third-party approval, and the container is yours at the end of the term.',
+    a: "Two ways. Buy outright, paid in full up front, with Afterpay available for buyers who qualify so you can pay in installments while we schedule your unit right away. Or rent to own over 12, 24, 36, or 48 months: no traditional credit check, subject to third-party approval, and the container is yours at the end of the term.",
+    html: 'Two ways. Buy outright, paid in full up front, with Afterpay available for buyers who qualify so you can pay in installments while we schedule your unit right away. Or <a href="/rent-to-own/">rent to own</a> over 12, 24, 36, or 48 months: no traditional credit check, subject to third-party approval, and the container is yours at the end of the term.',
   },
   // Last in the array on purpose. The home QuickFacts card renders the first three questions only
   // (buildPageSchema case home), and its price disclaimer is switched off for that page, so a priced

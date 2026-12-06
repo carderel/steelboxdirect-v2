@@ -141,7 +141,10 @@ const recap: RecapRow[] = [
   { check: 'Delivery included in the price', sbd: 'All-in quotes: container, delivery to your ZIP & flat-ground placement, no surprise freight' },
 ];
 
-interface Faq { q: string; a: string }
+// schemaA: optional FAQPage JSON-LD text when it must differ from the visible answer. Owner ruling
+// 2026-12-06: Freedom Conex stays in visible copy but has zero presence in structured data, so an
+// answer naming it gets a schema version with that clause deleted (no new wording).
+interface Faq { q: string; a: string; schemaA?: string }
 const faqs: Faq[] = [
   {
     q: 'How do I avoid shipping container scams?',
@@ -158,6 +161,7 @@ const faqs: Faq[] = [
   {
     q: 'Is Steel Box Direct a broker or a real dealer?',
     a: `Steel Box Direct is not an anonymous broker. We're the authorized independent agent of Freedom Conex LLC, an operating container company: an accountable business you can verify, not a middleman reselling someone else's inventory under a different name each time.`,
+    schemaA: `Steel Box Direct is not an anonymous broker. We're the authorized independent agent of an operating container company: an accountable business you can verify, not a middleman reselling someone else's inventory under a different name each time.`,
   },
   {
     q: 'What condition are the containers?',
@@ -178,7 +182,7 @@ const faqs: Faq[] = [
   datePublished="2026-07-04"
   dateModified="2026-07-04"
   breadcrumbs={breadcrumbs}
-  schema={{ kind: 'guide', title: 'Shipping Container Buying Guide: How Not to Get Scammed', specs: [], faqs: faqs.map((f) => ({ q: f.q, a: f.a })) }}
+  schema={{ kind: 'guide', title: 'Shipping Container Buying Guide: How Not to Get Scammed', specs: [], faqs: faqs.map((f) => ({ q: f.q, a: f.schemaA ?? f.a })) }}
 >
   <!-- HERO -->
   <section class="bg-hero">
