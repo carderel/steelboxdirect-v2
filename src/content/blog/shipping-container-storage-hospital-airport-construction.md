@@ -1,7 +1,7 @@
 ---
 title: "Jobsite Storage on Hospital and Airport Builds: Tight Sites, Strict Rules"
 seoTitle: "Hospital and Airport Construction Storage: Placement Rules"
-description: "Hospital and airport construction storage: why the open facility's safety plan decides where a container sits, what FAA and ICRA rules say, and drywall specs."
+description: "Hospital and airport construction storage: why the facility's plan decides where a container sits, what FAA and ICRA rules say, and where drywall goes."
 pubDate: 2026-12-06
 category: "Use-Case Spotlights"
 pillar: "jobsite-tool-security"

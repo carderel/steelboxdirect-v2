@@ -114,7 +114,7 @@ Every delivery still needs the basics: a straight approach, enough width and ove
 
 ### The site needs the box out of the way
 
-On a job site, a 40ft can block a lane, a staging area, or a turn for other trucks. The 20ft fits most [job sites](/for/contractors/) where a 40ft would get in the way. On a road or bridge job, the spot is whatever staging area the project engineer approves; see [where the box goes on a highway job](/blog/shipping-container-storage-highway-bridge-construction/).
+On a job site, a 40ft can block a lane, a staging area, or a turn for other trucks. The 20ft fits most [job sites](/for/contractors/) where a 40ft would get in the way. On a road or bridge job, the spot is the staging area the contract allows and the project engineer approves; see [where the box goes on a highway job](/blog/shipping-container-storage-highway-bridge-construction/).
 
 If the container is a [tool lockup](/blog/contractor-who-stopped-losing-tools/), not a warehouse, the shorter box is often the smarter fit.
 
