@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { winterNoticeSuffix } from '../../data/seasonalNotices';
 import { Image } from 'astro:assets';
 import { composeRentalStance } from '../../data/rentalStance';
 import { RTO_TERMS, RTO_DOWN_CONDITION, rtoEffectiveDateLabel } from '../../data/rtoTerms';
@@ -57,7 +58,7 @@ const faqs: { q: string; a: string; html?: string }[] = [
   },
   {
     q: 'How fast is delivery on a rent-to-own container?',
-    a: "For rent-to-own, delivery is scheduled after your application is approved by the independent third party that administers the program. From there it works like any other order: almost all deliveries take about two weeks, and we'll give you an honest window before you commit. Then you'll hear from us at every step until it's on your property.",
+    a: `For rent-to-own, delivery is scheduled after your application is approved by the independent third party that administers the program. From there it works like any other order: almost all deliveries take about two weeks, and we'll give you an honest window before you commit.${winterNoticeSuffix} Then you'll hear from us at every step until it's on your property.`,
   },
   // Composed from src/data/rtoTerms.ts, never typed, because this answer carries a dollar figure.
   // Written to stand on its own with no pronoun pointing back at the page: it feeds the FAQPage
@@ -151,7 +152,7 @@ const faqs: { q: string; a: string; html?: string }[] = [
         <div class="step-card" style="border-left-color: var(--c2-cond);">
           <span class="step-num m">Step 04</span>
           <h3>After approval, delivery</h3>
-          <p>Once your application is approved, delivery works like any other order and we'll coordinate with you on delivery. Almost all deliveries take about two weeks, and we'll give you an honest window before you commit.</p>
+          <p>Once your application is approved, delivery works like any other order and we'll coordinate with you on delivery. Almost all deliveries take about two weeks, and we'll give you an honest window before you commit.{winterNoticeSuffix}</p>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { winterNoticeSuffix } from '../../data/seasonalNotices';
 
 /**
  * Single source for this page's FAQ. These five pairs ARE the visible FAQ section AND the FAQPage
@@ -55,7 +56,7 @@ const faqs: Faq[] = [
   },
   {
     q: 'How long does shipping container delivery take?',
-    a: 'Almost all deliveries take about two weeks from order. Depot inventory is stacked and sequenced rather than staged for quick pull, and drivers book out several weeks in advance, so exact timing depends on current availability and location. Steel Box Direct gives an honest delivery window before the buyer commits. On delivery day itself, positioning the truck takes longer than unloading the container.',
+    a: 'Almost all deliveries take about two weeks from order. Depot inventory is stacked and sequenced rather than staged for quick pull, and drivers book out several weeks in advance, so exact timing depends on current availability and location. Steel Box Direct gives an honest delivery window before the buyer commits.' + winterNoticeSuffix + ' On delivery day itself, positioning the truck takes longer than unloading the container.',
   },
 ];
 ---
@@ -143,7 +144,7 @@ const faqs: Faq[] = [
 
           <div class="guide_section">
             <h2>The week before delivery</h2>
-            <p>Almost all deliveries take about two weeks, and we will give you an honest window before you commit. Use that time. Everything below takes an hour and prevents the expensive version of the problem.</p>
+            <p>Almost all deliveries take about two weeks, and we will give you an honest window before you commit.{winterNoticeSuffix} Use that time. Everything below takes an hour and prevents the expensive version of the problem.</p>
             <ul class="check-list guide_section_body">
               <li><strong>Walk the route with the pinch points in mind.</strong> Trim the branches, move the trailer, ask the neighbor about the truck that parks on the corner.</li>
               <li><strong>Mark the exact spot.</strong> Stakes, spray paint, or cones at the four corners. "Over there by the fence" is not a placement.</li>

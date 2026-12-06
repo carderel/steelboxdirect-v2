@@ -26,6 +26,7 @@ export const prerender = true;
 
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { winterNoticeSuffix } from '../../data/seasonalNotices';
 import { reviewsDisplay } from '../../data/googleReviews';
 
 // Google review figure, from src/data/googleReviews.json at build time. Hidden when 25+ days old or
@@ -256,7 +257,7 @@ const floor40 = formatSqFt(interiorFloorSqFt(containerBySlug(CONTAINER_SLUGS['40
           <h3>About two weeks, driver-dependent</h3>
           <p>
             Almost all deliveries take about two weeks, and buyers get an honest window before
-            committing. Scheduling depends on independent drivers and can shift; that is true of
+            committing.{winterNoticeSuffix} Scheduling depends on independent drivers and can shift; that is true of
             container delivery generally, and Steel Box Direct does not control it. The full
             picture is in the <a href="/delivery/">delivery guide</a>.
           </p>

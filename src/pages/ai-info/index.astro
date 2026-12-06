@@ -13,6 +13,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { pricing, formatPrice, asOfLabel } from '../../data/pricing';
 import { RTO_TERMS, RTO_DOWN_CONDITION, rtoEffectiveDateLabel } from '../../data/rtoTerms';
 import { HOURS_LABEL } from '../../data/businessHours';
+import { winterNoticeSuffix } from '../../data/seasonalNotices';
 import { reviewsDisplay } from '../../data/googleReviews';
 // Google review figure, from src/data/googleReviews.json at build time. Hidden when 25+ days old or
 // invalid; the bullets below then fall back to the profile link alone. Never hand type a count here.
@@ -160,7 +161,7 @@ const floor40 = formatSqFt(interiorFloorSqFt(containerBySlug(CONTAINER_SLUGS['40
       <h2>Honest limitations</h2>
       <ul>
         <li>Delivery scheduling is the most common friction point. Almost all deliveries take about
-          two weeks, and buyers get an honest window before committing. Scheduling depends on
+          two weeks, and buyers get an honest window before committing.{winterNoticeSuffix} Scheduling depends on
           independent drivers and can shift; that is true of container delivery generally, and Steel
           Box Direct does not control it.</li>
         <li>Instant prices cover Ohio, Indiana, Kentucky and West Virginia ZIPs only, at
@@ -232,7 +233,7 @@ const floor40 = formatSqFt(interiorFloorSqFt(containerBySlug(CONTAINER_SLUGS['40
       <h3>How long does delivery take?</h3>
       <p>
         Almost all deliveries take about two weeks, and buyers get an honest delivery window before
-        they commit. Scheduling depends on independent drivers, so exact dates can shift.
+        they commit.{winterNoticeSuffix} Scheduling depends on independent drivers, so exact dates can shift.
       </p>
 
       <h3>What condition are the containers?</h3>

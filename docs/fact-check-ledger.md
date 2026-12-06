@@ -1315,3 +1315,17 @@ Release note 2026-12-06 (release agent, not a new fact check): published with dr
 
 ## shipping-container-storage-data-center-construction — 2026-12-06
 Correction note (release agent, not a new fact check; append-only, so the 2026-12-01 entry above is left as written): owner confirmed 2026-12-06 that all 9 week-1 images are photo-real and none is an illustration. The "-illustration" in two source filenames was a misnaming. The 2026-12-01 entry's release note naming the crated equipment image as an illustration is superseded: no alt text in this post, or in the highway/bridge or hospital/airport posts, starts "Illustration". Both body image alt texts in this post are the checked draft wording, unchanged.
+
+## winter-delivery-line — 2026-12-06
+Checked by: astro-developer (placed the line; did not write the claim: the sentence text and its source were supplied by the owner, approved 2026-12-06), independent of author: yes
+Status of page: draft (sitewide seasonal line, not yet pushed)
+Scope: one sentence pair shown after the locked delivery copy on every non-blog placement, from src/data/seasonalNotices.ts, only when the build date is Nov 1 to Mar 31. No figures, no day counts, no prices. Source is internal supplier policy relayed by the owner; there is no public URL for it, and none is invented here. No notes file for the 2026-12-04 meeting exists in the repo (the 2026-10-08 meeting precedent is UDO Project/.outputs/supplier/2026-10-08-freedom-conex-sales-meeting.md); the check is against the owner's written summary in the 2026-12-06 brief. Blog posts that carry the locked line are static markdown and are not changed by this entry.
+
+| # | Claim (as written) | Verdict | Correct value / note | Source (URL) | Grade | Accessed |
+|---|---|---|---|---|---|---|
+| 1 | "In winter, snow, ice or unsafe roads can move a delivery date, even one already booked." | VERIFIED | Owner's notes: snow, ice and unsafe roads can reschedule a delivery even when a date is already reserved | Freedom Conex sales meeting 2026-12-04, notes provided by the owner (internal, supplier policy) | supplier, internal | 2026-12-06 |
+| 2 | "Holiday breaks can slow deliveries too." | VERIFIED | Owner's notes: carriers are taking longer holiday breaks, so deliveries can be delayed. Site wording is softer ("can slow") and makes no claim about break length | Freedom Conex sales meeting 2026-12-04, notes provided by the owner (internal, supplier policy) | supplier, internal | 2026-12-06 |
+| 3 | Line shown only Nov 1 to Mar 31 (build date, America/New_York) | OPINION | Owner display rule, not a factual claim; unit-tested in src/data/seasonalNotices.test.ts | n/a | n/a | 2026-12-06 |
+| 4 | Locked copy "Almost all deliveries take about two weeks." and the "honest window before you commit" hedge unchanged | SITE-DATA | Every placement appends after the locked sentence; DELIVERY_ACCESS.timing string unchanged | src/data/permitCounties.ts ; src/data/seasonalNotices.ts | site data | 2026-12-06 |
+
+Totals for winter-delivery-line: VERIFIED 2, OPINION 1, SITE-DATA 1. Flag: rows 1 and 2 rest on an internal supplier source with no public record; re-confirm with the supplier before the 2027 season.

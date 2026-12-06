@@ -3,6 +3,7 @@ export const prerender = true;
 
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import { winterNoticeSuffix } from '../../../data/seasonalNotices';
 import {
   permitStates,
   multiOfficeNote,
@@ -235,7 +236,7 @@ const description = `The ${entry.counties.length} offices to ask about a shippin
         <div class="main-col">
           <h2>Getting the truck in</h2>
           <p>{DELIVERY_ACCESS.clearance}</p>
-          <p>{DELIVERY_ACCESS.timing}</p>
+          <p>{DELIVERY_ACCESS.timing}{winterNoticeSuffix}</p>
           <p class="state_delivery_link">
             The full version, with the tilt-bed geometry and the four things that stop a delivery, is
             in <a href="/delivery/">our delivery guide</a>.

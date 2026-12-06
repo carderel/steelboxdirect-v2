@@ -1,5 +1,6 @@
 // src/data/cities.ts
 import { CONDITION } from './condition';
+import { winterNoticeSuffix } from './seasonalNotices';
 
 export interface CityMap {
   bbox: string;
@@ -994,7 +995,7 @@ export const cities: City[] = [
     lede: 'From Uptown to the edges of Mecklenburg County, we deliver used steel containers across Charlotte. Every quote is priced to your ZIP.',
     delivery: {
       headline: 'Mecklenburg County',
-      body: 'Delivered from a depot that serves Charlotte, by way of I-77, I-85 and the I-485 loop. We cover Mecklenburg County, and every quote is priced to your ZIP. Almost all deliveries take about two weeks, and we\'ll give you an honest window before you commit. We plan placement and can talk through tight or soft sites before scheduling.',
+      body: `Delivered from a depot that serves Charlotte, by way of I-77, I-85 and the I-485 loop. We cover Mecklenburg County, and every quote is priced to your ZIP. Almost all deliveries take about two weeks, and we'll give you an honest window before you commit.${winterNoticeSuffix} We plan placement and can talk through tight or soft sites before scheduling.`,
       counties: ['Mecklenburg County'],
     },
     map: {

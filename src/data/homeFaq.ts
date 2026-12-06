@@ -8,6 +8,7 @@
 import { cities } from './cities';
 import { nationalBasisCentroids } from './geoCentroids';
 import { pricing, formatPrice, asOfLabel, nationalBasisScope, type Pricing } from './pricing';
+import { winterNoticeSuffix } from './seasonalNotices';
 export interface HomeFaqItem {
   q: string;
   a: string;
@@ -84,7 +85,7 @@ export const homeFaqs: HomeFaqItem[] = [
   },
   {
     q: 'How quickly can you get it here?',
-    a: "Almost all deliveries take about two weeks. Depot inventory is stacked and sequenced (units aren't staged for quick pull) and drivers book out several weeks in advance, so exact timing depends on current availability. We'll give you an honest window before you commit, and you'll hear from us at every step until it's on your property.",
+    a: `Almost all deliveries take about two weeks. Depot inventory is stacked and sequenced (units aren't staged for quick pull) and drivers book out several weeks in advance, so exact timing depends on current availability. We'll give you an honest window before you commit, and you'll hear from us at every step until it's on your property.${winterNoticeSuffix}`,
   },
   {
     q: 'How do I pay? Do you offer financing?',
