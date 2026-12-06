@@ -110,7 +110,7 @@ So the bag and crate matter. Leave them on until the gear goes into its final sp
 
 **What the crate doesn't do.** It doesn't change the equipment's storage spec. A crated UPS is still a UPS. If the maker says it belongs indoors in a dry location, the crate doesn't cover that. A wood crate can even add moisture to a closed box, since the Virginia Tech paper names pallets as one source.
 
-![Illustration of a wooden equipment crate in a shipping container beside the same crate in a conditioned warehouse](../../assets/photos/blog/crated-equipment-storage-spec.jpg)
+![A wooden equipment crate in a shipping container beside the same crate in a conditioned warehouse](../../assets/photos/blog/crated-equipment-storage-spec.jpg)
 
 The practical line: crated tools, cable, hardware and mechanical parts built for the weather can go in the box. Crated electronics, batteries and electrical gear go where their spec says, crate or no crate.
 
