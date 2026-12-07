@@ -10,7 +10,13 @@
  * the visible FAQ and the schema.
  *
  * Where visible copy is allowed to name the parent company but the same text feeds schema, the fix is
- * to SPLIT the text (see `schemaA` on the buying guide FAQ), never to weaken this guard.
+ * to SPLIT the text (separate visible and schema strings), never to weaken this guard.
+ *
+ * Owner ruling 2026-12-07: the name is also removed from the VISIBLE <main> body of /contact/,
+ * /container-buying-guide/, every /shipping-containers-for-sale/<slug>/ product page and the blog
+ * post /blog/buying-shipping-container-facebook-marketplace/. The nav agent strip and footer stay
+ * (they sit outside <main>), as do /about/, /ai-info/, /rent-to-own/, /terms/ and /privacy/. Tier 3
+ * below scopes the check to <main> so the sitewide strip and footer remain allowed.
  *
  * TIER 1 (source, always runs): the homepage FAQ data module, which feeds FAQPage JSON-LD directly.
  *
@@ -103,6 +109,54 @@ describe('schema parent company guard: built JSON-LD', () => {
       const footer = visible.match(/<footer[\s\S]*?<\/footer>/i)?.[0] ?? '';
       expect(PARENT.test(strip), `/${route} nav agent strip no longer names the parent company`).toBe(true);
       expect(PARENT.test(footer), `/${route} footer no longer names the parent company`).toBe(true);
+    }
+  });
+});
+
+/* ------------------------------------------------------------------ tier 3: visible <main> body */
+
+/** Product slug pages: every built child directory of /shipping-containers-for-sale/ with an index. */
+function productSlugRoutes(): string[] {
+  const hub = join(DIST, 'shipping-containers-for-sale');
+  if (!existsSync(hub)) return [];
+  return readdirSync(hub, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(hub, e.name, 'index.html')))
+    .map((e) => `shipping-containers-for-sale/${e.name}`);
+}
+
+const MAIN = /<main[\s>][\s\S]*?<\/main>/i;
+
+describe('parent company guard: visible <main> body (owner ruling 2026-12-07)', () => {
+  it('contact, buying guide, every product slug page and the Facebook Marketplace post never name it in <main>', () => {
+    expect(BUILT, NOT_BUILT).toBe(true);
+    const products = productSlugRoutes();
+    // Floor so an empty or renamed product directory cannot pass by scanning nothing.
+    expect(products.length, "found fewer built product slug pages than the 3 that exist (20ft, 40ft, 40ft HC)").toBeGreaterThanOrEqual(3);
+    const routes = [
+      'contact',
+      'container-buying-guide',
+      'blog/buying-shipping-container-facebook-marketplace',
+      ...products,
+    ];
+    const hits: string[] = [];
+    for (const route of routes) {
+      const p = join(DIST, route, 'index.html');
+      expect(existsSync(p), `missing built page /${route}/`).toBe(true);
+      const html = readFileSync(p, 'utf8').replace(LD_JSON, '');
+      const main = html.match(MAIN)?.[0];
+      expect(main, `/${route}/ has no <main> element to scan`).toBeTruthy();
+      const k = main!.search(PARENT);
+      if (k >= 0) hits.push(`/${route}/: ...${main!.slice(Math.max(0, k - 80), k + 40).replace(/\s+/g, ' ')}...`);
+    }
+    expect(hits, `Freedom Conex in visible body copy (owner ruling 2026-12-07):\n${hits.join('\n')}`).toEqual([]);
+  });
+
+  it('positive control: those same pages still name it in the nav strip and footer', () => {
+    expect(BUILT, NOT_BUILT).toBe(true);
+    for (const route of ['contact', 'container-buying-guide', 'blog/buying-shipping-container-facebook-marketplace']) {
+      const html = readFileSync(join(DIST, route, 'index.html'), 'utf8').replace(LD_JSON, '');
+      const outsideMain = html.replace(MAIN, '');
+      expect(PARENT.test(outsideMain), `/${route}/ strip/footer no longer names the parent company`).toBe(true);
     }
   });
 });

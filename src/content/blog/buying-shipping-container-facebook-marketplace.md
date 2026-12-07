@@ -3,6 +3,7 @@ title: "Is It Safe to Buy a Shipping Container on Facebook Marketplace?"
 seoTitle: "Buying a Shipping Container on Facebook Marketplace"
 description: "Found a container on Facebook Marketplace? How to check the listing, the seller and the box, what a private sale leaves out, and 10 questions to ask."
 pubDate: 2026-12-01
+updatedDate: 2026-12-07
 category: "Buyer's Guides & How-To"
 pillar: "container-buying-basics"
 persona: "General buyer"
@@ -201,7 +202,7 @@ Act fast, and keep everything.
 
 A private container sale can work out fine. You just have to bring the protections yourself: see the box, check the number, get it in writing, pay with a record, and settle delivery first.
 
-If you'd rather buy with a written grade, a written warranty and delivery in the price, containers sold through Steel Box Direct are sold by Freedom Conex LLC. We stock one grade, Wind & Water Tight (used), defined in writing in [our condition guide](/condition/). Under our Lifetime Leak Warranty, a leak claim gets you a fiberglass patch kit, and you apply it. Compare [delivered totals, not sticker prices](/cost/), or [get an all-in quote to your ZIP](/quote/).
+If you'd rather buy with a written grade, a written warranty and delivery in the price, containers sold through Steel Box Direct are sold by an operating container company. We stock one grade, Wind & Water Tight (used), defined in writing in [our condition guide](/condition/). Under our Lifetime Leak Warranty, a leak claim gets you a fiberglass patch kit, and you apply it. Compare [delivered totals, not sticker prices](/cost/), or [get an all-in quote to your ZIP](/quote/).
 
 ## Sources
 

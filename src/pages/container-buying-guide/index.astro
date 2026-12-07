@@ -92,7 +92,7 @@ const checklist: ChecklistItem[] = [
   {
     n: '01',
     title: 'Verify a real, accountable business behind the sale',
-    body: `Before you send a deposit, find out who you're actually buying from. A legitimate dealer is a traceable business (a registered company, a real address, and a track record), not just a phone number and a stock photo of a container yard. Steel Box Direct is the authorized independent agent of Freedom Conex LLC, an operating company that sells containers.`,
+    body: `Before you send a deposit, find out who you're actually buying from. A legitimate dealer is a traceable business (a registered company, a real address, and a track record), not just a phone number and a stock photo of a container yard. Steel Box Direct is the authorized independent agent of an operating company that sells containers.`,
   },
   {
     n: '02',
@@ -133,7 +133,7 @@ const checklist: ChecklistItem[] = [
 
 interface RecapRow { check: string; sbd: string }
 const recap: RecapRow[] = [
-  { check: 'Real, accountable business', sbd: 'Authorized independent agent of Freedom Conex LLC, an operating company you can verify' },
+  { check: 'Real, accountable business', sbd: 'Authorized independent agent of an operating company you can verify' },
   { check: 'Warranty in writing', sbd: 'Lifetime Leak Warranty, spelled out in our terms: on a leak claim we send a patch kit you apply yourself' },
   { check: 'One honest condition grade', sbd: 'Wind & Water Tight (used), the only grade we stock' },
   { check: 'Real, local delivery', sbd: '~250 miles of Cincinnati, across Ohio, Indiana, Kentucky & western WV' },
@@ -141,10 +141,7 @@ const recap: RecapRow[] = [
   { check: 'Delivery included in the price', sbd: 'All-in quotes: container, delivery to your ZIP & flat-ground placement, no surprise freight' },
 ];
 
-// schemaA: optional FAQPage JSON-LD text when it must differ from the visible answer. Owner ruling
-// 2026-12-06: Freedom Conex stays in visible copy but has zero presence in structured data, so an
-// answer naming it gets a schema version with that clause deleted (no new wording).
-interface Faq { q: string; a: string; schemaA?: string }
+interface Faq { q: string; a: string }
 const faqs: Faq[] = [
   {
     q: 'How do I avoid shipping container scams?',
@@ -160,8 +157,7 @@ const faqs: Faq[] = [
   },
   {
     q: 'Is Steel Box Direct a broker or a real dealer?',
-    a: `Steel Box Direct is not an anonymous broker. We're the authorized independent agent of Freedom Conex LLC, an operating container company: an accountable business you can verify, not a middleman reselling someone else's inventory under a different name each time.`,
-    schemaA: `Steel Box Direct is not an anonymous broker. We're the authorized independent agent of an operating container company: an accountable business you can verify, not a middleman reselling someone else's inventory under a different name each time.`,
+    a: `Steel Box Direct is not an anonymous broker. We're the authorized independent agent of an operating container company: an accountable business you can verify, not a middleman reselling someone else's inventory under a different name each time.`,
   },
   {
     q: 'What condition are the containers?',
@@ -182,7 +178,7 @@ const faqs: Faq[] = [
   datePublished="2026-07-04"
   dateModified="2026-07-04"
   breadcrumbs={breadcrumbs}
-  schema={{ kind: 'guide', title: 'Shipping Container Buying Guide: How Not to Get Scammed', specs: [], faqs: faqs.map((f) => ({ q: f.q, a: f.schemaA ?? f.a })) }}
+  schema={{ kind: 'guide', title: 'Shipping Container Buying Guide: How Not to Get Scammed', specs: [], faqs: faqs.map((f) => ({ q: f.q, a: f.a })) }}
 >
   <!-- HERO -->
   <section class="bg-hero">
