@@ -225,64 +225,64 @@ const isProd = import.meta.env.PROD;
       nav.p{display:flex;align-items:center;gap:0}
       nav.p a{font-family:var(--mono);font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:10px 18px;border-right:1.5px solid var(--ink)}
       nav.p > a:first-child{border-left:1.5px solid var(--ink)}
-      nav.p a:hover{background:var(--ink);color:var(--yellow)}
+      nav.p a:hover,nav.p a:focus-visible{background:var(--ink);color:var(--yellow)}
 
       /* Nav location dropdown */
       .nav-loc{position:relative;display:flex;align-items:stretch}
       .nav-loc-trigger{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
       .nav-loc-trigger svg{width:10px;height:10px;stroke:currentColor;stroke-width:2.8;fill:none;transition:transform .2s;flex-shrink:0}
-      .nav-loc:hover .nav-loc-trigger{background:var(--ink);color:var(--yellow)}
-      .nav-loc:hover .nav-loc-trigger svg{transform:rotate(180deg)}
+      .nav-loc:hover .nav-loc-trigger,.nav-loc:focus-within .nav-loc-trigger{background:var(--ink);color:var(--yellow)}
+      .nav-loc:hover .nav-loc-trigger svg,.nav-loc:focus-within .nav-loc-trigger svg{transform:rotate(180deg)}
       .nav-loc-drop{position:absolute;top:100%;left:0;min-width:210px;background:var(--ink);border:2.5px solid var(--ink);display:none;z-index:200}
-      .nav-loc:hover .nav-loc-drop{display:block}
+      .nav-loc:hover .nav-loc-drop,.nav-loc:focus-within .nav-loc-drop{display:block}
       .nav-loc-drop a{display:flex;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid rgba(246,241,231,.1);color:var(--cream);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;border-right:none!important}
       .nav-loc-drop a:last-child{border-bottom:none}
-      .nav-loc-drop a:hover{background:var(--yellow);color:var(--ink)}
+      .nav-loc-drop a:hover,.nav-loc-drop a:focus-visible{background:var(--yellow);color:var(--ink)}
       .dc{font-family:var(--narrow);font-weight:700;font-size:22px;line-height:1;letter-spacing:-.01em;flex-shrink:0}
       .nav-loc-drop a .dc{color:var(--yellow)}
-      .nav-loc-drop a:hover .dc{color:var(--cream)}
+      .nav-loc-drop a:hover .dc,.nav-loc-drop a:focus-visible .dc{color:var(--cream)}
 
       /* Nav containers dropdown */
       .nav-con{position:relative;display:flex;align-items:stretch}
       .nav-con-trigger{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
       .nav-con-trigger svg{width:10px;height:10px;stroke:currentColor;stroke-width:2.8;fill:none;transition:transform .2s;flex-shrink:0}
-      .nav-con:hover .nav-con-trigger{background:var(--ink);color:var(--yellow)}
-      .nav-con:hover .nav-con-trigger svg{transform:rotate(180deg)}
+      .nav-con:hover .nav-con-trigger,.nav-con:focus-within .nav-con-trigger{background:var(--ink);color:var(--yellow)}
+      .nav-con:hover .nav-con-trigger svg,.nav-con:focus-within .nav-con-trigger svg{transform:rotate(180deg)}
       .nav-con-drop{position:absolute;top:100%;left:0;min-width:210px;background:var(--ink);border:2.5px solid var(--ink);display:none;z-index:200}
-      .nav-con:hover .nav-con-drop{display:block}
+      .nav-con:hover .nav-con-drop,.nav-con:focus-within .nav-con-drop{display:block}
       .nav-con-drop a{display:flex;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid rgba(246,241,231,.1);color:var(--cream);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;border-right:none!important}
       .nav-con-drop a:last-child{border-bottom:none}
-      .nav-con-drop a:hover{background:var(--yellow);color:var(--ink)}
+      .nav-con-drop a:hover,.nav-con-drop a:focus-visible{background:var(--yellow);color:var(--ink)}
       .nav-con-drop a .dc{color:var(--yellow)}
-      .nav-con-drop a:hover .dc{color:var(--cream)}
+      .nav-con-drop a:hover .dc,.nav-con-drop a:focus-visible .dc{color:var(--cream)}
 
       /* Nav guides dropdown */
       .nav-gd{position:relative;display:flex;align-items:stretch}
       .nav-gd-trigger{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
       .nav-gd-trigger svg{width:10px;height:10px;stroke:currentColor;stroke-width:2.8;fill:none;transition:transform .2s;flex-shrink:0}
-      .nav-gd:hover .nav-gd-trigger{background:var(--ink);color:var(--yellow)}
-      .nav-gd:hover .nav-gd-trigger svg{transform:rotate(180deg)}
+      .nav-gd:hover .nav-gd-trigger,.nav-gd:focus-within .nav-gd-trigger{background:var(--ink);color:var(--yellow)}
+      .nav-gd:hover .nav-gd-trigger svg,.nav-gd:focus-within .nav-gd-trigger svg{transform:rotate(180deg)}
       .nav-gd-drop{position:absolute;top:100%;left:0;min-width:210px;background:var(--ink);border:2.5px solid var(--ink);display:none;z-index:200}
-      .nav-gd:hover .nav-gd-drop{display:block}
+      .nav-gd:hover .nav-gd-drop,.nav-gd:focus-within .nav-gd-drop{display:block}
       .nav-gd-drop a{display:flex;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid rgba(246,241,231,.1);color:var(--cream);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;border-right:none!important}
       .nav-gd-drop a:last-child{border-bottom:none}
-      .nav-gd-drop a:hover{background:var(--yellow);color:var(--ink)}
+      .nav-gd-drop a:hover,.nav-gd-drop a:focus-visible{background:var(--yellow);color:var(--ink)}
       .nav-gd-drop a .dc{color:var(--yellow)}
-      .nav-gd-drop a:hover .dc{color:var(--cream)}
+      .nav-gd-drop a:hover .dc,.nav-gd-drop a:focus-visible .dc{color:var(--cream)}
 
       /* Nav tools dropdown */
       .nav-tl{position:relative;display:flex;align-items:stretch}
       .nav-tl-trigger{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
       .nav-tl-trigger svg{width:10px;height:10px;stroke:currentColor;stroke-width:2.8;fill:none;transition:transform .2s;flex-shrink:0}
-      .nav-tl:hover .nav-tl-trigger{background:var(--ink);color:var(--yellow)}
-      .nav-tl:hover .nav-tl-trigger svg{transform:rotate(180deg)}
+      .nav-tl:hover .nav-tl-trigger,.nav-tl:focus-within .nav-tl-trigger{background:var(--ink);color:var(--yellow)}
+      .nav-tl:hover .nav-tl-trigger svg,.nav-tl:focus-within .nav-tl-trigger svg{transform:rotate(180deg)}
       .nav-tl-drop{position:absolute;top:100%;left:0;min-width:210px;background:var(--ink);border:2.5px solid var(--ink);display:none;z-index:200}
-      .nav-tl:hover .nav-tl-drop{display:block}
+      .nav-tl:hover .nav-tl-drop,.nav-tl:focus-within .nav-tl-drop{display:block}
       .nav-tl-drop a{display:flex;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid rgba(246,241,231,.1);color:var(--cream);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;border-right:none!important}
       .nav-tl-drop a:last-child{border-bottom:none}
-      .nav-tl-drop a:hover{background:var(--yellow);color:var(--ink)}
+      .nav-tl-drop a:hover,.nav-tl-drop a:focus-visible{background:var(--yellow);color:var(--ink)}
       .nav-tl-drop a .dc{color:var(--yellow)}
-      .nav-tl-drop a:hover .dc{color:var(--cream)}
+      .nav-tl-drop a:hover .dc,.nav-tl-drop a:focus-visible .dc{color:var(--cream)}
       /* Desktop dropdown sub-items step down from 15px triggers for visual hierarchy. Specificity 0,2,2 beats nav.p a (0,1,2). */
       nav.p .nav-con-drop a, nav.p .nav-gd-drop a, nav.p .nav-tl-drop a, nav.p .nav-loc-drop a{font-size:12px}
 
@@ -309,13 +309,10 @@ const isProd = import.meta.env.PROD;
       .call-now{display:inline-flex;align-items:center;gap:8px;padding:0 16px;background:transparent;color:var(--ink);font-family:var(--narrow);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
       .call-now .call-ico{width:14px;height:14px;stroke:currentColor;stroke-width:2.2;fill:none;flex-shrink:0}
       .call-now .call-num{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.04em}
-      /* no box, no hover fill; the revealed number keeps the same ink text as the "Call Now" label */
-      /* Desktop hover-capable: show "Call Now"; reveal number on hover (snappy width morph) */
-      @media (hover:hover) and (pointer:fine){
-        .call-now .call-num{max-width:0;overflow:hidden;opacity:0;transition:max-width .28s ease,opacity .2s ease,margin .28s ease;margin-left:-8px}
-        .call-now:hover .call-num{max-width:160px;opacity:1;margin-left:0}
-        .call-now:hover .call-label{display:none}
-      }
+      /* no box, no hover fill. Desktop shows "Call Now" AND the number at all times: hiding the number
+         until hover kept it from keyboard and screen-glance users (audit item 8a, 2026-12-09). */
+      .call-now:hover .call-num,.call-now:focus-visible .call-num{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+      .call-now:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       /* Touch / no-hover: render the tappable number directly (no hover reliance) */
       @media (hover:none){
         .call-now .call-label{display:none}
@@ -432,8 +429,10 @@ const isProd = import.meta.env.PROD;
           border-bottom: 2.5px solid var(--ink);
           transform: translateY(-100%);
           opacity: 0;
-          transition: transform 0.3s ease, opacity 0.3s ease;
+          transition: transform 0.3s ease, opacity 0.3s ease, visibility 0s linear 0.3s;
           pointer-events: none;
+          /* Closed menu leaves the tab order too, matching aria-expanded="false" on the toggle. */
+          visibility: hidden;
           z-index: 99;
           /* Menu can be taller than the viewport, so let it scroll so the
              Tools/Locations/Get-a-Quote items stay reachable on short phones */
@@ -448,6 +447,8 @@ const isProd = import.meta.env.PROD;
           transform: translateY(0);
           opacity: 1;
           pointer-events: auto;
+          visibility: visible;
+          transition: transform 0.3s ease, opacity 0.3s ease, visibility 0s;
         }
         nav.p a {
           width: 100%;
@@ -462,7 +463,7 @@ const isProd = import.meta.env.PROD;
         /* Mobile dropdown: always expanded inline */
         .nav-loc{flex-direction:column;width:100%}
         .nav-loc-trigger{width:100%;padding:20px 24px!important;border-right:none!important;border-bottom:1.5px solid var(--ink);justify-content:space-between;font-size:18px!important}
-        .nav-loc:hover .nav-loc-trigger{background:inherit;color:inherit}
+        .nav-loc:hover .nav-loc-trigger,.nav-loc:focus-within .nav-loc-trigger{background:inherit;color:inherit}
         .nav-loc-drop{position:static;display:block;background:rgba(11,15,26,.06);border:none;min-width:0}
         .nav-loc-drop a{padding:15px 24px 15px 44px!important;color:var(--ink)!important;border-bottom:1px solid rgba(11,15,26,.1);font-size:14px!important;white-space:normal!important}
         .nav-loc-drop a:hover{background:var(--ink);color:var(--yellow)!important}
@@ -471,7 +472,7 @@ const isProd = import.meta.env.PROD;
         .nav-loc-trigger svg{display:none}
         .nav-con{flex-direction:column;width:100%}
         .nav-con-trigger{width:100%;padding:20px 24px!important;border-right:none!important;border-bottom:1.5px solid var(--ink);justify-content:space-between;font-size:18px!important}
-        .nav-con:hover .nav-con-trigger{background:inherit;color:inherit}
+        .nav-con:hover .nav-con-trigger,.nav-con:focus-within .nav-con-trigger{background:inherit;color:inherit}
         .nav-con-drop{position:static;display:block;background:rgba(11,15,26,.06);border:none;min-width:0}
         .nav-con-drop a{padding:15px 24px 15px 44px!important;color:var(--ink)!important;border-bottom:1px solid rgba(11,15,26,.1);font-size:14px!important;white-space:normal!important}
         .nav-con-drop a:hover{background:var(--ink);color:var(--yellow)!important}
@@ -479,7 +480,7 @@ const isProd = import.meta.env.PROD;
         .nav-con-trigger svg{display:none}
         .nav-gd{flex-direction:column;width:100%}
         .nav-gd-trigger{width:100%;padding:20px 24px!important;border-right:none!important;border-bottom:1.5px solid var(--ink);justify-content:space-between;font-size:18px!important}
-        .nav-gd:hover .nav-gd-trigger{background:inherit;color:inherit}
+        .nav-gd:hover .nav-gd-trigger,.nav-gd:focus-within .nav-gd-trigger{background:inherit;color:inherit}
         .nav-gd-drop{position:static;display:block;background:rgba(11,15,26,.06);border:none;min-width:0}
         .nav-gd-drop a{padding:15px 24px 15px 44px!important;color:var(--ink)!important;border-bottom:1px solid rgba(11,15,26,.1);font-size:14px!important;white-space:normal!important}
         .nav-gd-drop a:hover{background:var(--ink);color:var(--yellow)!important}
@@ -487,7 +488,7 @@ const isProd = import.meta.env.PROD;
         .nav-gd-trigger svg{display:none}
         .nav-tl{flex-direction:column;width:100%}
         .nav-tl-trigger{width:100%;padding:20px 24px!important;border-right:none!important;border-bottom:1.5px solid var(--ink);justify-content:space-between;font-size:18px!important}
-        .nav-tl:hover .nav-tl-trigger{background:inherit;color:inherit}
+        .nav-tl:hover .nav-tl-trigger,.nav-tl:focus-within .nav-tl-trigger{background:inherit;color:inherit}
         .nav-tl-drop{position:static;display:block;background:rgba(11,15,26,.06);border:none;min-width:0}
         .nav-tl-drop a{padding:15px 24px 15px 44px!important;color:var(--ink)!important;border-bottom:1px solid rgba(11,15,26,.1);font-size:14px!important;white-space:normal!important}
         .nav-tl-drop a:hover{background:var(--ink);color:var(--yellow)!important}

@@ -5,7 +5,7 @@
     <div class="brand-group">
       <a class="brand" href="/" aria-label="Steel Box Direct, home"><img class="brand-logo" src="/assets/logo/logo-header.png" alt="Steel Box Direct" width="495" height="79" /></a>
       <span class="brand-mil">★ Military &amp; Veteran discount available ★</span>
-      <button class="menu-toggle" id="menu-toggle" aria-label="Open Menu">
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Open Menu" aria-expanded="false" aria-controls="main-nav">
         <svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
         <span>Menu</span>
       </button>
@@ -113,10 +113,23 @@
     const nav = document.getElementById('main-nav');
 
     if (menuBtn && nav) {
+      // aria-expanded mirrors the open state so screen readers announce it; Escape closes the
+      // menu and returns focus to the button (audit item 8c, 2026-12-09).
+      const setOpen = (open) => {
+        nav.classList.toggle('is-open', open);
+        menuBtn.classList.toggle('is-active', open);
+        menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        menuBtn.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu');
+      };
       menuBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        nav.classList.toggle('is-open');
-        menuBtn.classList.toggle('is-active');
+        setOpen(!nav.classList.contains('is-open'));
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+          setOpen(false);
+          menuBtn.focus();
+        }
       });
     }
 
