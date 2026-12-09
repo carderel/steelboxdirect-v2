@@ -11,6 +11,7 @@ import {
   PERMIT_DISCLAIMER,
   MUNICIPAL_CARVE_OUT,
   DELIVERY_ACCESS,
+  permitCityAnchor,
   type PermitState,
 } from '../../../data/permitCounties';
 
@@ -83,6 +84,7 @@ const faqs = [
   },
 ];
 
+// City page anchors rotate by section; see permitCityAnchor() in src/data/permitCounties.ts.
 const title = `Shipping Container Permits in ${entry.state}: Who to Ask`;
 const description = `The ${entry.counties.length} offices to ask about a shipping container in ${entry.state}. Requirements vary by jurisdiction and use; confirming them is the buyer's responsibility.`;
 ---
@@ -173,7 +175,7 @@ const description = `The ${entry.counties.length} offices to ask about a shippin
               {county.cities.map((city, i) => (
                 <>
                   {i > 0 && <span> and </span>}
-                  <a href={city.path}>Containers in {city.city}, {city.state}</a>
+                  <a href={city.path}>{permitCityAnchor(county, city)}</a>
                 </>
               ))}
             </p>

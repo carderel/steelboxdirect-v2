@@ -51,6 +51,7 @@ import type { Container } from '../../data/containers';
 import { SPEC_WEIGHT_NOTE } from '../../data/containers';
 import { centroidBySlug } from '../../data/geoCentroids';
 import { geoPricing } from '../../data/geoPricing';
+import { citySaleHeading } from '../cityPage/forSale';
 import { securityHeaderLines } from './securityHeaders.mjs';
 
 const SITE = 'https://steelboxdirect.com';
@@ -121,7 +122,9 @@ function twinFooter(canonicalPath: string, extra?: string): string {
  * because it reinforces the standing rule that permits are the buyer's responsibility.
  */
 export function renderCityMarkdown(c: City): string {
-  const title = `Shipping Containers in ${c.city}, ${c.state}`;
+  // Mirrors the HTML H1 and subheading (2026-12-09). The subheading sizes come from the feed.
+  const title = `Shipping Containers for Sale in ${c.city}, ${c.state}`;
+  const saleHeading = citySaleHeading(c.saleHeading, c.slug);
 
   const features = c.content.features.map((f) => `### ${f.title}\n\n${f.body}`).join('\n\n');
 
@@ -133,7 +136,7 @@ export function renderCityMarkdown(c: City): string {
 
   return joinBlocks([
     `# ${title}`,
-    c.saleHeading ? `## ${c.saleHeading}` : null,
+    saleHeading ? `## ${saleHeading}` : null,
     c.lede,
     `## Delivery area`,
     `${c.delivery.headline}. ${c.delivery.body}`,

@@ -461,3 +461,47 @@ export const DELIVERY_FIGURES = {
   /** e.g. "14 feet": overhead clearance. */
   overhead: deliveryFigure('overhead clearance', /([\d,]+ feet) of overhead clearance/),
 } as const;
+
+// ANCHOR TEXT FOR THE LINKS FROM A STATE PERMIT PAGE TO ITS CITY PAGES (2026-12-09).
+//
+// These links used to read Containers in {City}, {State} on every section, so one city page took
+// five to eight identical anchors from the same state page. They now say what the target page is,
+// containers for sale in that city, and rotate through a few natural wordings so the same city is
+// not linked with the same words from every section. Deterministic: on a given state page, the Nth
+// section (in page order) that names a city gets wording N, cycling. Lives here, beside the data,
+// so the page and the permit county guard read one function and cannot drift. None of the wordings
+// says anything about permits or zoning; those stay with the offices named in each section.
+const CITY_ANCHOR_WORDINGS: Array<(city: string, state: string) => string> = [
+  (city, state) => `Shipping containers for sale in ${city}, ${state}`,
+  (city) => `${city} shipping containers`,
+  (city) => `Containers for sale near ${city}`,
+  (city, state) => `Used containers in ${city}, ${state}`,
+  (city) => `Buy a container in ${city}`,
+  (city) => `Storage containers for sale in ${city}`,
+];
+
+const cityAnchorByKey: Map<string, string> = (() => {
+  const out = new Map<string, string>();
+  for (const entry of permitStates) {
+    const seen = new Map<string, number>();
+    for (const county of entry.counties) {
+      for (const city of county.cities) {
+        const n = seen.get(city.path) ?? 0;
+        seen.set(city.path, n + 1);
+        out.set(
+          `${county.stateSlug}/${county.slug}|${city.path}`,
+          CITY_ANCHOR_WORDINGS[n % CITY_ANCHOR_WORDINGS.length](city.city, city.state),
+        );
+      }
+    }
+  }
+  return out;
+})();
+
+/** The anchor text for the link from one permit section to one of its city pages. */
+export function permitCityAnchor(county: PermitCounty, city: PermitCountyCity): string {
+  return (
+    cityAnchorByKey.get(`${county.stateSlug}/${county.slug}|${city.path}`) ??
+    CITY_ANCHOR_WORDINGS[0](city.city, city.state)
+  );
+}

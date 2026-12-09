@@ -12,6 +12,7 @@ import RtoDownPaymentCta from '../../../components/RtoDownPaymentCta.astro';
 import { countiesForCity } from '../../../data/permitCounties';
 import { serviceState } from '../../../lib/pricing/zipPrice';
 import { postsLinkingTo } from '../../../lib/postsLinkingTo';
+import { citySaleHeading, cityPriceFaq, CITY_PRICE_FAQ_IN_SCHEMA } from '../../../lib/cityPage/forSale';
 
 export function getStaticPaths() {
   return cities.map((c) => ({ params: { state: c.stateSlug, citySlug: c.slug }, props: { city: c } }));
@@ -210,6 +211,26 @@ const areaFeatures = c.geography?.features ?? [];
 const areaProfile = c.areaProfile ?? '';
 const showArea = Boolean(areaProfile) || areaInterstates.length > 0 || areaFeatures.length > 0;
 
+// THE FOR SALE LAYER (2026-12-09, owner-approved for all sixteen city pages).
+//
+// The subheading is the record's base phrase plus the sizes the feed says this metro can supply; no
+// size is typed anywhere. See src/lib/cityPage/forSale.ts.
+const saleHeading = citySaleHeading(c.saleHeading, c.slug);
+
+// The city price FAQ. One self-contained sentence carrying the date, the size, "average starting
+// price", the named centroid ZIP, the figure and "your quote may be more or less", generated from the
+// feed. The same string is the visible answer below and, while CITY_PRICE_FAQ_IN_SCHEMA is on, the
+// FAQPage JSON-LD answer. Null (no entry anywhere) when the metro has no committed figure for the size.
+const priceFaq = cityPriceFaq(c.slug, c.city);
+const schemaPriceFaq = CITY_PRICE_FAQ_IN_SCHEMA && priceFaq ? [priceFaq] : [];
+
+// Sibling city pages, each with the anchor its own record chose, so one target is not linked with the
+// same words from every page. An unknown slug is dropped rather than rendered as a dead link.
+const nearbyCities = (c.nearby ?? [])
+  .map((n) => ({ anchor: n.anchor, city: cities.find((x) => x.slug === n.slug) }))
+  .filter((n): n is { anchor: string; city: City } => Boolean(n.city) && n.city!.slug !== c.slug)
+  .map((n) => ({ anchor: n.anchor, href: `/locations/${n.city.stateSlug}/${n.city.slug}/` }));
+
 const cityPrice = showPrice
   ? {
       zip: priceZip,
@@ -235,6 +256,8 @@ const cityPrice = showPrice
     // sentence carries the anchor to the portable storage guide. The JSON-LD copy here is plain
     // text and stands alone without the link.
     { q: `Do you rent portable storage containers in ${c.city}?`, a: `No. Steel Box Direct does not rent portable storage. We sell used Wind and Water Tight shipping containers, delivered to your property in ${c.city}, and we offer rent-to-own on fixed terms that end in ownership. A rented pod fits a move; an owned container fits storage that stays on your property. Our portable storage guide compares the two honestly.` },
+    // The city price FAQ, fifth so QuickFacts keeps its three visible slots. Gated in frontmatter.
+    ...schemaPriceFaq,
   ], ...(cityPrice ? { price: cityPrice } : {}) }}
 >
 
@@ -246,8 +269,8 @@ const cityPrice = showPrice
         <span class="nm">{c.eyebrow}</span>
         <span class="tg">{c.region === 'home' ? 'Local Delivery Expert' : 'Depot Network Delivery'}</span>
       </div>
-      <h1 class="big local_hero_headline">Shipping &amp; Storage Containers<br>in <em>{c.city}.</em></h1>
-      {c.saleHeading && <h2 class="local_hero_subhead">{c.saleHeading}</h2>}
+      <h1 class="big local_hero_headline">Shipping Containers for Sale<br>in <em>{c.city}, {c.state}.</em></h1>
+      {saleHeading && <h2 class="local_hero_subhead">{saleHeading}</h2>}
       <p class="lede local_hero_lede">{c.lede}</p>
     </div>
   </section>
@@ -258,7 +281,7 @@ const cityPrice = showPrice
         <div class="price-row">
           <div class="price-band">
             <div class="m local_price_label">Delivered price</div>
-            <h2 class="local_price_headline">What a container costs in {c.city}.</h2>
+            <h2 class="local_price_headline">Shipping container prices in {c.city}, {c.state}.</h2>
 
             <ul class="price-lines">
               {priceLines.map((line) => (
@@ -414,6 +437,17 @@ const cityPrice = showPrice
               <p class="local_feature_body">{f.body}</p>
             </div>
           ))}
+          {nearbyCities.length > 0 && (
+            <p class="local_nearby">
+              <span class="m local_nearby_label">Nearby city pages</span>
+              {nearbyCities.map((n, i) => (
+                <>
+                  {i > 0 && (i === nearbyCities.length - 1 ? ' and ' : ', ')}
+                  <a href={n.href}>{n.anchor}</a>{i === nearbyCities.length - 1 ? '.' : ''}
+                </>
+              ))}
+            </p>
+          )}
         </div>
         <aside class="side-col local_content_sidebar">
           <div class="m-card local_stats_card">
@@ -447,16 +481,28 @@ const cityPrice = showPrice
 
   <section class="local-faq">
     <div class="wrap">
+      {priceFaq && (
+        <div class="local_faq_item">
+          <div class="m local_faq_label">Price question</div>
+          <h2 class="local_faq_question">{priceFaq.q}</h2>
+          <p class="local_faq_answer">{priceFaq.a}</p>
+        </div>
+      )}
+      <div class="local_faq_item">
       <div class="m local_faq_label">Renting vs owning</div>
-      <h2 class="local_faq_question">Do you rent portable storage containers in {c.city}?</h2>
+      <!-- Heading toned down 2026-12-09 (owner): the question now leads the answer, verbatim, so the
+           FAQPage question above stays visible on the page without being the section's loudest
+           heading. The answer text is unchanged. -->
+      <h2 class="local_faq_question">Buying instead of renting in {c.city}</h2>
       <p class="local_faq_answer">
-        No. Steel Box Direct does not rent portable storage. We sell used Wind and Water Tight
+        <strong>Do you rent portable storage containers in {c.city}?</strong> No. Steel Box Direct does not rent portable storage. We sell used Wind and Water Tight
         shipping containers, delivered to your property in {c.city}, and we offer rent-to-own on
         fixed terms that end in ownership. A rented pod fits a move; an owned container fits
         storage that stays on your property. Our
         <a href="/portable-storage-vs-buying-a-container/">portable storage guide</a> compares the
         two honestly.
       </p>
+      </div>
     </div>
   </section>
 
@@ -678,6 +724,12 @@ const cityPrice = showPrice
   .local_faq_answer { font-size: 17px; line-height: 1.6; max-width: 780px; margin: 0; opacity: .88; }
   .local_faq_answer a { border-bottom: 2px solid var(--yellow); font-weight: 600; }
   .local_faq_answer a:hover { background: var(--yellow); }
+  .local_faq_item + .local_faq_item { margin-top: 48px; padding-top: 40px; border-top: 1.5px solid rgba(11,15,26,.1); }
+
+  .local_nearby { margin-top: 40px; font-size: 16px; line-height: 1.6; }
+  .local_nearby_label { display: block; margin-bottom: 8px; opacity: .6; }
+  .local_nearby a { border-bottom: 2px solid var(--yellow); font-weight: 600; }
+  .local_nearby a:hover { background: var(--yellow); }
 
   .local-zoning { padding: 64px 0; background: white; border-top: 1.5px solid rgba(11,15,26,.1); }
   .zoning-list { list-style: none; padding: 0; margin: 16px 0 24px; display: grid; gap: 10px; }

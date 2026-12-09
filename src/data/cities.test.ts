@@ -115,3 +115,41 @@ describe('cities ground-truth dataset integrity', () => {
     });
   }
 });
+
+// THE FOR SALE LAYER (2026-12-09, owner-approved for all sixteen city pages, Indianapolis included).
+describe('city for-sale fields', () => {
+  for (const c of cities) {
+    describe(c.slug, () => {
+      it('title names the for-sale query for this city and fits in 60 characters', () => {
+        expect(c.seo.title).toContain(`Shipping Containers for Sale in ${c.city}`);
+        expect(c.seo.title.length).toBeLessThanOrEqual(60);
+      });
+
+      it('has a sale subheading base that keeps "storage" and names no size (sizes come from the feed)', () => {
+        expect(c.saleHeading, 'every city carries a sale subheading').toBeTruthy();
+        const base = c.saleHeading ?? '';
+        expect(base).toMatch(/storage containers for sale/i);
+        expect(base, 'a size is appended from the feed, never typed').not.toMatch(/\b\d+\s?(?:ft|foot|feet|')/i);
+        expect(base, 'the template adds the full stop').not.toMatch(/[.:]$/);
+      });
+
+      it('uses the used-shipping-container content heading', () => {
+        expect(c.content.h2).toBe(`Buying a used shipping container in ${c.city}`);
+      });
+
+      it('links only real sibling city pages, never itself, with an anchor naming the target', () => {
+        for (const n of c.nearby ?? []) {
+          const target = cities.find((x) => x.slug === n.slug);
+          expect(target, `${n.slug} is not a city page`).toBeDefined();
+          expect(n.slug).not.toBe(c.slug);
+          expect(n.anchor).toContain(target!.city);
+        }
+      });
+    });
+  }
+
+  it('never repeats the exact same nearby anchor text across the site', () => {
+    const anchors = cities.flatMap((c) => (c.nearby ?? []).map((n) => n.anchor.toLowerCase()));
+    expect(new Set(anchors).size).toBe(anchors.length);
+  });
+});

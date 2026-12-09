@@ -1,6 +1,20 @@
 // src/data/cities.ts
 import { CONDITION } from './condition';
 import { winterNoticeSuffix } from './seasonalNotices';
+import { saleLengthPhrase } from '../lib/cityPage/forSale';
+
+/**
+ * The sizes a metro can supply, for a meta description, read from the daily feed (2026-12-09). A
+ * leading space when there are sizes, an empty string when the metro does not publish, so a description
+ * never names a size the feed has not confirmed. See src/lib/cityPage/forSale.ts.
+ */
+const sized = (slug: string): string => {
+  const lengths = saleLengthPhrase(slug);
+  return lengths ? ` ${lengths}` : '';
+};
+
+/** The price pointer, only for a metro whose page renders a figure (same feed gate as the sizes). */
+const pricedTail = (slug: string): string => (saleLengthPhrase(slug) ? ' See today\'s price.' : '');
 
 export interface CityMap {
   bbox: string;
@@ -19,9 +33,11 @@ export interface City {
   region: 'home' | 'depot';
   eyebrow: string;
   /**
-   * Optional per-city subheading under the H1, naming the for-sale query and the sizes. Per city on
-   * purpose rather than templated: a size named here must be a size that metro can supply, and that
-   * is a fact about one record, not about all fifteen. Never put a price in it.
+   * Per-city subheading under the H1, naming the for-sale query and keeping "storage" on the page.
+   * Since 2026-12-09 it holds the BASE phrase only and must name NO size: the template appends the
+   * sizes the metro can supply, read from the daily feed through citySaleHeading() in
+   * src/lib/cityPage/forSale.ts, so a heading can never name a size the feed has not confirmed.
+   * cities.test.ts fails on a typed size or a trailing full stop. Never put a price in it.
    */
   saleHeading?: string;
   lede: string;
@@ -51,6 +67,12 @@ export interface City {
     title: string;
     description: string;
   };
+  /**
+   * Sibling city pages linked from the foot of the content section (2026-12-09). Each link carries its
+   * own anchor so the same target is not linked with identical text from every page. Only existing
+   * city slugs; no self links; cities.test.ts checks both.
+   */
+  nearby?: Array<{ slug: string; anchor: string }>;
 }
 
 export const cities: City[] = [
@@ -61,7 +83,7 @@ export const cities: City[] = [
     stateSlug: 'ohio',
     region: 'home',
     eyebrow: 'Cincinnati · Tri-State',
-    saleHeading: 'Shipping containers for sale in Cincinnati, 20ft and 40ft.',
+    saleHeading: 'Used shipping and storage containers for sale across the Tri-State',
     lede: 'From the suburbs of Mason to the farms of Brown County, we deliver steel-clad protection to the Queen City. No middleman, no call centers, just local expertise.',
     delivery: {
       headline: 'Hamilton, Clermont, & Warren',
@@ -74,7 +96,7 @@ export const cities: City[] = [
       title: 'Cincinnati, OH delivery area map',
     },
     content: {
-      h2: 'Why Cincinnati buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Cincinnati',
       intro: 'The Cincinnati market is flooded with brokers and call centers that have never seen the containers they sell. We\'re different. We\'re a family-owned operation that understands the local landscape.',
       features: [
         { title: 'Priced by Delivery Distance',  body: 'Cincinnati is our home market. What you pay depends on how far the delivery runs from the depot to your site, so every address inside or outside the 275 loop is quoted on its own distance rather than a flat metro rate.' },
@@ -111,9 +133,13 @@ export const cities: City[] = [
       body: 'Most requests in the Tri-State are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Cincinnati, OH',
-      description: `Storage containers for sale in Cincinnati: ${CONDITION.label} 20ft and 40ft to own, not rent, delivered to Hamilton County and surrounding areas.`,
+      title: 'Used Shipping Containers for Sale in Cincinnati, OH',
+      description: `Shipping containers for sale in Cincinnati, OH: ${CONDITION.label}${sized('cincinnati-shipping-containers')}, delivered to Hamilton, Clermont and Warren counties.${pricedTail('cincinnati-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'dayton-shipping-containers', anchor: 'shipping containers for sale in Dayton' },
+      { slug: 'lexington-shipping-containers', anchor: 'containers for sale in Lexington, Kentucky' },
+    ],
   },
   {
     slug: 'dayton-shipping-containers',
@@ -122,6 +148,7 @@ export const cities: City[] = [
     stateSlug: 'ohio',
     region: 'home',
     eyebrow: 'Dayton · Miami Valley',
+    saleHeading: 'Used shipping and storage containers for sale in Dayton and the Miami Valley',
     lede: 'From the tech hubs near Wright-Patterson to the manufacturing floors of the Miami Valley, we provide the steel-clad storage that keeps Dayton moving.',
     delivery: {
       headline: 'Montgomery, Greene, & Miami',
@@ -134,11 +161,11 @@ export const cities: City[] = [
       title: 'Dayton, OH delivery area map',
     },
     content: {
-      h2: 'Why Dayton buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Dayton',
       intro: 'The "Birthplace of Aviation" knows the value of good engineering. Our containers are Wind & Water Tight: storage-ready steel that keeps out rain, wind, snow and pests, with the durability Dayton\'s manufacturing sector expects.',
       features: [
         { title: 'Manufacturing Storage', body: 'Dayton\'s industrial heritage means businesses often need quick, secure overflow storage. Our units are perfect for parts, tools, and inventory protection.' },
-        { title: 'Wright-Patt Proximity', body: 'We understand the specific needs of contractors and personnel near the AFB. Secure, weather-tight storage is non-negotiable, and we deliver exactly that.' },
+        { title: 'Wright-Patt Proximity', body: 'Contractors working near the base often need storage they can lock and leave for the length of a job. A used Wind & Water Tight container on your own lot does that without a monthly rental bill. We plan placement and can scout tight or soft sites before scheduling.' },
         { title: 'Miami Valley Expertise', body: 'From Beavercreek to Tipp City, we plan placement and can scout tight or soft sites before scheduling your container delivery.' },
       ],
     },
@@ -159,7 +186,10 @@ export const cities: City[] = [
       interstates: ['I-75', 'I-70', 'I-675'],
       features: ['Great Miami River', 'Mad River'],
     },
-    areaProfile: 'The city of Dayton itself is almost entirely urban, while Preble County to the west remains overwhelmingly rural farmland, a sharp density gradient across the same Miami Valley region.',
+    // Second and third sentences added 2026-12-09, wording as corrected by the independent fact check
+    // (docs/fact-check-ledger.md, locations-city-pages-for-sale, rows D1 to D3). Keep "describes itself
+    // as" and add no headcount: the base's own pages disagree on it.
+    areaProfile: 'The city of Dayton itself is almost entirely urban, while Preble County to the west remains overwhelmingly rural farmland, a sharp density gradient across the same Miami Valley region. Wright-Patterson Air Force Base, northeast of Dayton, describes itself as the largest single-site employer in Ohio, and a lot of the contractor and supplier work around it needs secure storage on site. I-75 and I-70 cross just north of Dayton, near Vandalia, so most deliveries into the Miami Valley run on one of those two roads before the last few miles of county road.',
     commonUses: [
       { label: 'Aerospace & defense contractor equipment storage (Wright-Patterson AFB corridor)', persona: 'businesses' },
       { label: 'Farm equipment & grain-adjacent storage in Preble & Miami counties', persona: 'farmers' },
@@ -172,9 +202,13 @@ export const cities: City[] = [
       body: 'Most requests in the Miami Valley are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Dayton, OH',
-      description: `Storage containers for sale in Dayton: ${CONDITION.label} 20ft and 40ft to own, not rent, delivered to Montgomery County and surrounding areas.`,
+      title: 'Used Shipping Containers for Sale in Dayton, OH',
+      description: `Shipping containers for sale in Dayton, OH: ${CONDITION.label}${sized('dayton-shipping-containers')}, delivered to Montgomery, Greene and Miami counties.${pricedTail('dayton-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'cincinnati-shipping-containers', anchor: 'Cincinnati shipping containers' },
+      { slug: 'columbus-shipping-containers', anchor: 'storage containers for sale in Columbus' },
+    ],
   },
   {
     slug: 'columbus-shipping-containers',
@@ -183,6 +217,7 @@ export const cities: City[] = [
     stateSlug: 'ohio',
     region: 'home',
     eyebrow: 'Columbus · Central Ohio',
+    saleHeading: 'Used shipping and storage containers for sale across Central Ohio',
     lede: 'From the freight corridors around Rickenbacker to the grain country of Madison and Union counties, we deliver steel-clad protection across central Ohio. No middleman, no call centers, just local expertise.',
     delivery: {
       headline: 'Franklin, Delaware, & Licking',
@@ -195,7 +230,7 @@ export const cities: City[] = [
       title: 'Columbus, OH delivery area map',
     },
     content: {
-      h2: 'Why Columbus buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Columbus',
       intro: 'Central Ohio moves freight for a living (the airport authority puts nearly half the U.S. population inside a one-day truck drive of Rickenbacker), and the boxes riding those trucks are the same boxes we sell. We\'re a family-owned operation stocking one honest grade: Wind & Water Tight steel, delivered where you need it.',
       features: [
         { title: 'Logistics-Corridor Storage', body: 'Rickenbacker\'s air-freight operation and the Norfolk Southern intermodal terminal next to it anchor a warehousing belt south of the city. A container on your own lot adds secure overflow capacity without signing another lease.' },
@@ -236,9 +271,13 @@ export const cities: City[] = [
       body: 'Most requests in central Ohio are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Columbus, OH',
-      description: `Storage containers for sale in Columbus: ${CONDITION.label} 20ft and 40ft to own, not rent, delivered to Franklin County and surrounding areas.`,
+      title: 'Used Shipping Containers for Sale in Columbus, OH',
+      description: `Shipping containers for sale in Columbus, OH: ${CONDITION.label}${sized('columbus-shipping-containers')}, delivered to Franklin, Delaware and Licking counties.${pricedTail('columbus-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'dayton-shipping-containers', anchor: 'used containers in Dayton' },
+      { slug: 'huntington-shipping-containers', anchor: 'shipping containers for sale in Huntington' },
+    ],
   },
   {
     slug: 'indianapolis-shipping-containers',
@@ -247,6 +286,7 @@ export const cities: City[] = [
     stateSlug: 'indiana',
     region: 'home',
     eyebrow: 'Indianapolis · Crossroads',
+    saleHeading: 'Used shipping and storage containers for sale in Indianapolis',
     lede: 'From the tech corridors of Fishers to the industrial hubs of Marion County, we deliver steel-clad protection to the Crossroads of America.',
     delivery: {
       headline: 'Marion, Hamilton, & Hendricks',
@@ -259,7 +299,7 @@ export const cities: City[] = [
       title: 'Indianapolis, IN delivery area map',
     },
     content: {
-      h2: 'Why Indy buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Indianapolis',
       intro: 'Indianapolis is a major logistics hub. We match that standard with high-quality, Wind & Water Tight containers that meet the demands of Indiana\'s business and agricultural sectors.',
       features: [
         { title: 'Crossroads Logistics',  body: 'We understand that Indy is where America\'s freight moves. Our containers provide the secure, mobile storage needed to keep your operations flexible and protected.' },
@@ -297,9 +337,13 @@ export const cities: City[] = [
       body: 'Most requests in Central Indiana are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Indianapolis, IN',
-      description: `Buying a shipping container in Indy? We provide ${CONDITION.label} containers delivered to Marion, Hamilton, and Hendricks counties, priced by distance.`,
+      title: 'Used Shipping Containers for Sale in Indianapolis, IN',
+      description: `Shipping containers for sale in Indianapolis, IN: ${CONDITION.label}${sized('indianapolis-shipping-containers')}, delivered to Marion, Hamilton and Hendricks counties.${pricedTail('indianapolis-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'cincinnati-shipping-containers', anchor: 'containers for sale in Cincinnati' },
+      { slug: 'louisville-shipping-containers', anchor: 'Louisville shipping containers' },
+    ],
   },
   {
     slug: 'louisville-shipping-containers',
@@ -308,6 +352,7 @@ export const cities: City[] = [
     stateSlug: 'kentucky',
     region: 'home',
     eyebrow: 'Louisville · Derby City',
+    saleHeading: 'Used shipping and storage containers for sale in Louisville',
     lede: 'From the historic riverfront to the sprawling horse farms of Oldham County, we deliver steel-clad protection to the gateway of the South.',
     delivery: {
       headline: 'Jefferson, Oldham, & Bullitt',
@@ -320,7 +365,7 @@ export const cities: City[] = [
       title: 'Louisville, KY delivery area map',
     },
     content: {
-      h2: 'Why Louisville buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Louisville',
       intro: 'Louisville blends industrial power with agricultural tradition. Our containers serve both worlds, providing the durable, weather-tight storage needed for bourbon barrels, farm equipment, and more.',
       features: [
         { title: 'River City Durability',   body: 'With our proximity to the Ohio River, we know the importance of moisture-resistant storage. Our containers are wind and water tight, ensuring your inventory stays dry year-round.' },
@@ -358,9 +403,13 @@ export const cities: City[] = [
       body: 'Most requests in Kentuckiana are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Louisville, KY',
-      description: `Looking for a shipping container in Louisville? ${CONDITION.label} containers delivered to Jefferson, Oldham, and Bullitt counties, priced by distance.`,
+      title: 'Used Shipping Containers for Sale in Louisville, KY',
+      description: `Shipping containers for sale in Louisville, KY: ${CONDITION.label}${sized('louisville-shipping-containers')}, delivered to Jefferson, Oldham and Bullitt counties.${pricedTail('louisville-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'lexington-shipping-containers', anchor: 'shipping containers for sale in Lexington' },
+      { slug: 'indianapolis-shipping-containers', anchor: 'used shipping containers in Indianapolis' },
+    ],
   },
   {
     slug: 'lexington-shipping-containers',
@@ -369,6 +418,7 @@ export const cities: City[] = [
     stateSlug: 'kentucky',
     region: 'home',
     eyebrow: 'Lexington · Inner Bluegrass',
+    saleHeading: 'Used shipping and storage containers for sale across the Bluegrass',
     lede: 'From the limestone horse country of Woodford and Bourbon counties to the plants along I-75 in Scott County, we deliver steel-clad protection across the Inner Bluegrass. No middleman, no call centers, just local expertise.',
     delivery: {
       headline: 'Fayette, Jessamine, & Scott',
@@ -381,12 +431,12 @@ export const cities: City[] = [
       title: 'Lexington, KY delivery area map',
     },
     content: {
-      h2: 'Why Lexington buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Lexington',
       intro: 'The Inner Bluegrass is farm country with a manufacturing spine running through it, and both halves need storage that doesn\'t come with a monthly bill. We\'re a family-owned operation stocking one honest grade: Wind & Water Tight steel, delivered where you need it.',
       features: [
         { title: 'Farm & Paddock Access', body: 'The Kentucky Geological Survey lists Lexington, Versailles, Paris, Winchester, Georgetown and Nicholasville as cities sitting on karst, and that limestone ground is why the horse farms are here. We plan for soft spots, long farm lanes and gate widths before scheduling, not on delivery day.' },
         { title: 'Manufacturing & Distribution Overflow', body: 'Scott County runs on the Georgetown assembly plant Toyota calls its largest vehicle factory in the world, and the supplier network around it fills a lot of leased square footage. A container on your own lot adds secure overflow capacity without signing another lease.' },
-        { title: 'Local Delivery Knowledge', body: 'From a Chevy Chase driveway to a farm lane outside Midway, we plan delivery routes for tight or rural access before scheduling. Permit and zoning requirements are set by your local authority, which in Lexington is the Division of Planning and in the surrounding counties is the joint city-county planning office, and they are the buyer\'s responsibility to confirm before purchasing.' },
+        { title: 'From Chevy Chase to Midway', body: 'From a Chevy Chase driveway to a farm lane outside Midway, we plan delivery routes for tight or rural access before scheduling. Permit and zoning requirements are set by your local authority, which in Lexington is the Division of Planning and in the surrounding counties is the joint city-county planning office, and they are the buyer\'s responsibility to confirm before purchasing.' },
       ],
     },
     stats: [
@@ -420,9 +470,14 @@ export const cities: City[] = [
       body: 'Most requests in the Bluegrass are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Lexington, KY',
-      description: `Buying a shipping container in Lexington? ${CONDITION.label} containers delivered to Fayette, Jessamine, and Scott counties, priced by distance.`,
+      title: 'Used Shipping Containers for Sale in Lexington, KY',
+      description: `Shipping containers for sale in Lexington, KY: ${CONDITION.label}${sized('lexington-shipping-containers')}, delivered to Fayette, Jessamine and Scott counties.${pricedTail('lexington-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'louisville-shipping-containers', anchor: 'containers for sale in Louisville' },
+      { slug: 'cincinnati-shipping-containers', anchor: 'Cincinnati, Ohio containers' },
+      { slug: 'huntington-shipping-containers', anchor: 'Huntington, West Virginia shipping containers' },
+    ],
   },
   {
     slug: 'huntington-shipping-containers',
@@ -431,6 +486,7 @@ export const cities: City[] = [
     stateSlug: 'west-virginia',
     region: 'home',
     eyebrow: 'Huntington · Western WV',
+    saleHeading: 'Used shipping and storage containers for sale across the tri-state, from Huntington to Ashland and Ironton',
     lede: 'From the barge terminals along the Ohio River to the hill farms of Wayne and Lincoln counties, we deliver steel-clad protection across western West Virginia and the tri-state. No middleman, no call centers, just local expertise.',
     delivery: {
       headline: 'Cabell, Wayne, & Putnam',
@@ -443,12 +499,12 @@ export const cities: City[] = [
       title: 'Huntington, WV delivery area map',
     },
     content: {
-      h2: 'Why Huntington buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Huntington',
       intro: 'The Ohio River works for a living here. Army Corps waterborne-commerce figures ranked the Huntington tri-state port area the nation\'s busiest inland port in 2019, and the steel boxes riding those same corridors are what we sell. We\'re a family-owned operation stocking one honest grade: Wind & Water Tight steel, delivered where you need it.',
       features: [
         { title: 'River & Rail Corridor Storage', body: 'Coal, gasoline, fuel oil and limestone move through eighteen freight docks along this stretch of the Ohio, and both CSX and Norfolk Southern serve the corridor. A container on your own lot adds secure overflow capacity without signing another lease.' },
         { title: 'Hill-Country Site Planning', body: 'Wayne and Lincoln counties are dissected plateau country, and a lot of the buildable ground is a shelf between a creek and a hillside. We plan for soft ground, tight turns and long lane approaches before scheduling, not on delivery day.' },
-        { title: 'Local Delivery Knowledge', body: 'From a Huntington side street to acreage outside Wayne, we plan delivery routes for tight or rural access before scheduling. Permit and zoning requirements are set by your local authority, which inside city limits is the Huntington Planning & Zoning office and outside it is the county permit office, and they are the buyer\'s responsibility to confirm before purchasing.' },
+        { title: 'Bottomland and Hillside Lots', body: 'From a Huntington side street to acreage outside Wayne, we plan delivery routes for tight or rural access before scheduling. Permit and zoning requirements are set by your local authority, which inside city limits is the Huntington Planning & Zoning office and outside it is the county permit office, and they are the buyer\'s responsibility to confirm before purchasing.' },
       ],
     },
     stats: [
@@ -484,9 +540,13 @@ export const cities: City[] = [
       body: 'Most requests in western West Virginia are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Huntington, WV',
-      description: `Buying a shipping container in Huntington? We provide ${CONDITION.label} containers delivered to Cabell, Wayne, and Putnam counties, priced by distance.`,
+      title: 'Used Shipping Containers for Sale in Huntington, WV',
+      description: `Shipping containers for sale in Huntington, WV: ${CONDITION.label}${sized('huntington-shipping-containers')}, delivered to Cabell, Wayne and Putnam counties.${pricedTail('huntington-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'lexington-shipping-containers', anchor: 'used containers in Lexington' },
+      { slug: 'columbus-shipping-containers', anchor: 'shipping containers for sale in Columbus' },
+    ],
   },
 
   // ── Depot cities (fulfilled via supplier-network depots; bridge copy renders at template level) ──
@@ -499,6 +559,7 @@ export const cities: City[] = [
     stateSlug: 'ohio',
     region: 'depot',
     eyebrow: 'Cleveland · Northeast Ohio',
+    saleHeading: 'Used shipping and storage containers for sale in Cleveland and Northeast Ohio',
     lede: 'From the container docks on the lakefront to the farm townships of Medina and Geauga counties, we deliver steel-clad protection across Northeast Ohio.',
     delivery: {
       headline: 'Cuyahoga, Lorain, & Lake',
@@ -511,7 +572,7 @@ export const cities: City[] = [
       title: 'Cleveland, OH delivery area map',
     },
     content: {
-      h2: 'Why Cleveland buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Cleveland',
       intro: 'Cleveland is a working port town: containers move through the lakefront docks, and steel still rolls along the Cuyahoga. We speak that language: honest, Wind & Water Tight steel, graded one way and delivered where you need it.',
       features: [
         { title: 'Port-Corridor Storage', body: 'The Port of Cleveland is the Great Lakes\' container gateway, and warehousing demand around it is real. A container gives lakefront and Flats-corridor businesses secure cargo and equipment overflow on their own lot.' },
@@ -549,9 +610,13 @@ export const cities: City[] = [
       body: 'Most requests in Northeast Ohio are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Cleveland, OH',
-      description: `Buying a shipping container in Cleveland? We provide ${CONDITION.label} containers with depot-based delivery to Cuyahoga, Lorain, and Lake counties.`,
+      title: 'Used Shipping Containers for Sale in Cleveland, OH',
+      description: `Shipping containers for sale in Cleveland, OH: ${CONDITION.label}${sized('cleveland-shipping-containers')}, delivered to Cuyahoga, Lorain and Lake counties.${pricedTail('cleveland-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'columbus-shipping-containers', anchor: 'Columbus, Ohio containers' },
+      { slug: 'detroit-shipping-containers', anchor: 'shipping containers for sale in Detroit' },
+    ],
   },
   {
     slug: 'savannah-shipping-containers',
@@ -560,6 +625,7 @@ export const cities: City[] = [
     stateSlug: 'georgia',
     region: 'depot',
     eyebrow: 'Savannah · Coastal Empire',
+    saleHeading: 'Used shipping and storage containers for sale in Savannah and the Coastal Empire',
     lede: 'From the container yards of Garden City to the timber and row-crop country of Effingham and Bulloch counties, we deliver steel-clad protection to the Savannah lowcountry.',
     delivery: {
       headline: 'Chatham, Effingham, & Bryan',
@@ -572,7 +638,7 @@ export const cities: City[] = [
       title: 'Savannah, GA delivery area map',
     },
     content: {
-      h2: 'Why Savannah buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Savannah',
       intro: 'Savannah is a port town first: the Georgia Ports Authority describes Garden City Terminal as the largest single container terminal in North America, and a warehousing belt has grown up around it. We put the same steel those docks run on to work on your site.',
       features: [
         { title: 'Port-Belt Capacity', body: 'Garden City, Port Wentworth, and Pooler run on warehousing and distribution. A container on your own lot adds secure overflow capacity without signing another lease.' },
@@ -610,9 +676,12 @@ export const cities: City[] = [
       body: 'Most requests in the Coastal Empire are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Savannah, GA',
-      description: `Buying a shipping container in Savannah? We provide ${CONDITION.label} containers with depot-based delivery to Chatham, Effingham, and Bryan counties.`,
+      title: 'Used Shipping Containers for Sale in Savannah, GA',
+      description: `Shipping containers for sale in Savannah, GA: ${CONDITION.label}${sized('savannah-shipping-containers')}, delivered to Chatham, Effingham and Bryan counties.${pricedTail('savannah-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'charleston-shipping-containers', anchor: 'Charleston, South Carolina containers' },
+    ],
   },
   {
     slug: 'charleston-shipping-containers',
@@ -621,6 +690,7 @@ export const cities: City[] = [
     stateSlug: 'south-carolina',
     region: 'depot',
     eyebrow: 'Charleston · Lowcountry',
+    saleHeading: 'Used shipping and storage containers for sale in Charleston and the Lowcountry',
     lede: 'From the container terminals on the Cooper River to the growth corridor around Summerville, we deliver steel-clad protection across the South Carolina Lowcountry.',
     delivery: {
       headline: 'Charleston, Berkeley, & Dorchester',
@@ -633,7 +703,7 @@ export const cities: City[] = [
       title: 'Charleston, SC delivery area map',
     },
     content: {
-      h2: 'Why Charleston buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Charleston',
       intro: 'The Charleston metro is built around its port (SC Ports ranks the Port of Charleston the 8th-largest U.S. container port), with Boeing and Volvo anchoring the industrial side. Weather-tight storage is a way of life on this coast, and that\'s the only grade we stock.',
       features: [
         { title: 'Port & Plant Corridor', body: 'From the Cooper River terminals to Boeing North Charleston and the Volvo plant in Ridgeville, the I-26 corridor runs on freight. A container puts secure overflow storage on your own site, right on the corridor.' },
@@ -669,9 +739,13 @@ export const cities: City[] = [
       body: 'Most requests in the Lowcountry are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Charleston, SC',
-      description: `Buying a shipping container in Charleston? ${CONDITION.label} containers with depot-based delivery to Charleston, Berkeley, and Dorchester counties.`,
+      title: 'Used Shipping Containers for Sale in Charleston, SC',
+      description: `Shipping containers for sale in Charleston, SC: ${CONDITION.label}${sized('charleston-shipping-containers')}, delivered to Charleston, Berkeley and Dorchester counties.${pricedTail('charleston-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'savannah-shipping-containers', anchor: 'shipping containers for sale in Savannah' },
+      { slug: 'charlotte-shipping-containers', anchor: 'containers in Charlotte, North Carolina' },
+    ],
   },
   {
     slug: 'norfolk-shipping-containers',
@@ -680,6 +754,7 @@ export const cities: City[] = [
     stateSlug: 'virginia',
     region: 'depot',
     eyebrow: 'Norfolk · Hampton Roads',
+    saleHeading: 'Used shipping and storage containers for sale across Hampton Roads',
     lede: 'From the container cranes at Norfolk International Terminals to the peanut fields of rural Suffolk, we deliver steel-clad protection across the seven cities of Hampton Roads.',
     delivery: {
       headline: 'Norfolk, Virginia Beach, & Chesapeake',
@@ -692,7 +767,7 @@ export const cities: City[] = [
       title: 'Norfolk, VA delivery area map',
     },
     content: {
-      h2: 'Why Norfolk buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Norfolk',
       intro: 'Hampton Roads is organized around its harbor: the Port of Virginia\'s container terminals, the world\'s largest naval station, and Virginia\'s largest industrial employer at Newport News Shipbuilding across the water. Storage here has to handle salt air and storm season; Wind & Water Tight steel does.',
       features: [
         { title: 'Harbor-Smart Routing', body: 'Seven cities with a harbor in the middle. Peninsula deliveries run the I-64 or I-664 bridge-tunnels, and the Elizabeth River tunnels are tolled. We plan the route before delivery day, not during it.' },
@@ -732,8 +807,8 @@ export const cities: City[] = [
       body: 'Most requests in Hampton Roads are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Norfolk, VA',
-      description: `Shipping containers in Norfolk: ${CONDITION.label}, with depot-based delivery to Norfolk, Virginia Beach, Chesapeake, and across Hampton Roads.`,
+      title: 'Used Shipping Containers for Sale in Norfolk, VA',
+      description: `Shipping containers for sale in Norfolk, VA: ${CONDITION.label}${sized('norfolk-shipping-containers')}, delivered to Norfolk, Virginia Beach and Chesapeake.${pricedTail('norfolk-shipping-containers')}`,
     },
   },
   {
@@ -743,6 +818,7 @@ export const cities: City[] = [
     stateSlug: 'texas',
     region: 'depot',
     eyebrow: 'Houston · Gulf Coast',
+    saleHeading: 'Used shipping and storage containers for sale in Houston',
     lede: 'From the Ship Channel docks to the master-planned suburbs of Katy and The Woodlands, we deliver steel-clad protection across Greater Houston.',
     delivery: {
       headline: 'Harris, Fort Bend, & Montgomery',
@@ -755,7 +831,7 @@ export const cities: City[] = [
       title: 'Houston, TX delivery area map',
     },
     content: {
-      h2: 'Why Houston buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Houston',
       intro: 'Houston is the center of the U.S. energy industry, and the Ship Channel complex is the nation\'s largest port by waterborne tonnage. Big freight and big weather: our Wind & Water Tight containers are built for both.',
       features: [
         { title: 'Ship Channel Capacity', body: 'The port and petrochemical corridor east of downtown runs around the clock. A container on your own yard adds secure equipment and materials storage without waiting on warehouse space.' },
@@ -794,8 +870,8 @@ export const cities: City[] = [
       body: 'Most requests in Greater Houston are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Houston, TX',
-      description: `Buying a shipping container in Houston? We provide ${CONDITION.label} containers with depot-based delivery to Harris, Fort Bend, and Montgomery counties.`,
+      title: 'Used Shipping Containers for Sale in Houston, TX',
+      description: `Shipping containers for sale in Houston, TX: ${CONDITION.label}${sized('houston-shipping-containers')}, delivered to Harris, Fort Bend and Montgomery counties.${pricedTail('houston-shipping-containers')}`,
     },
   },
   {
@@ -805,6 +881,7 @@ export const cities: City[] = [
     stateSlug: 'new-york',
     region: 'depot',
     eyebrow: 'New York · Five Boroughs',
+    saleHeading: 'Used shipping and storage containers for sale across the five boroughs',
     lede: 'From contractor yards in the outer boroughs to driveways in Nassau and Westchester, we deliver steel-clad protection to the New York metro, with straight talk about where a container can actually go.',
     delivery: {
       headline: 'The Five Boroughs, Nassau, & Westchester',
@@ -817,7 +894,7 @@ export const cities: City[] = [
       title: 'New York, NY delivery area map',
     },
     content: {
-      h2: 'Why New York buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in New York',
       intro: 'Selling a container into New York honestly means starting with placement, not price. We\'ll tell you upfront whether your site works. If a Brooklyn curb won\'t, a yard in Queens, Staten Island, or the suburbs usually will.',
       features: [
         { title: 'Placement Realism', body: 'Much of the city has nowhere to set a 40-footer, and we say so. We plan around what your site can actually take (outer-borough lots, driveways, and suburban yards) before anything gets scheduled.' },
@@ -854,8 +931,8 @@ export const cities: City[] = [
       body: 'Most requests in the New York metro are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in New York, NY',
-      description: `Buying a shipping container in New York? ${CONDITION.label} containers delivered from a regional depot to the five boroughs, Nassau, and Westchester.`,
+      title: 'Used Shipping Containers for Sale in New York, NY',
+      description: `Shipping containers for sale in New York, NY: ${CONDITION.label}${sized('new-york-shipping-containers')}, delivered to the five boroughs, Nassau and Westchester.${pricedTail('new-york-shipping-containers')}`,
     },
   },
   {
@@ -865,6 +942,7 @@ export const cities: City[] = [
     stateSlug: 'michigan',
     region: 'depot',
     eyebrow: 'Detroit · Motor City',
+    saleHeading: 'Used shipping and storage containers for sale in Detroit',
     lede: 'From the assembly corridors of the Big Three to the farmland edges of Livingston and St. Clair counties, we deliver steel-clad protection across Metro Detroit.',
     delivery: {
       headline: 'Wayne, Oakland, & Macomb',
@@ -877,7 +955,7 @@ export const cities: City[] = [
       title: 'Detroit, MI delivery area map',
     },
     content: {
-      h2: 'Why Detroit buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Detroit',
       intro: 'Metro Detroit is the center of the American auto industry (GM downtown, Ford in Dearborn, Stellantis in Auburn Hills), with a deep supplier and skilled-trades economy behind it. That economy runs on parts, tooling, and equipment that need to stay dry.',
       features: [
         { title: 'Supplier-Corridor Storage', body: 'Parts, tooling, and line-side overflow don\'t stop when the warehouse fills. A Wind & Water Tight container puts secure capacity in your own yard, along the same corridors the plants run.' },
@@ -915,9 +993,12 @@ export const cities: City[] = [
       body: 'Most requests in Metro Detroit are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Detroit, MI',
-      description: `Buying a shipping container in Detroit? We provide ${CONDITION.label} containers with depot-based delivery to Wayne, Oakland, and Macomb counties.`,
+      title: 'Used Shipping Containers for Sale in Detroit, MI',
+      description: `Shipping containers for sale in Detroit, MI: ${CONDITION.label}${sized('detroit-shipping-containers')}, delivered to Wayne, Oakland and Macomb counties.${pricedTail('detroit-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'cleveland-shipping-containers', anchor: 'shipping containers for sale in Cleveland' },
+    ],
   },
   {
     slug: 'kansas-city-shipping-containers',
@@ -926,6 +1007,7 @@ export const cities: City[] = [
     stateSlug: 'missouri',
     region: 'depot',
     eyebrow: 'Kansas City · KC Metro',
+    saleHeading: 'Used shipping and storage containers for sale in Kansas City',
     lede: 'From the rail yards in the river bottoms to the row crops of Cass County, we deliver steel-clad protection across the Kansas City metro, both sides of the state line.',
     delivery: {
       headline: 'Jackson, Clay, & Platte',
@@ -938,7 +1020,7 @@ export const cities: City[] = [
       title: 'Kansas City, MO delivery area map',
     },
     content: {
-      h2: 'Why Kansas City buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Kansas City',
       intro: 'Kansas City is one of the nation\'s busiest rail-freight hubs, with intermodal terminals converging near the river confluence and warehousing anchoring the metro economy. When spring storm season rolls through, locals put equipment under steel. We sell exactly that.',
       features: [
         { title: 'Rail-Hub Overflow', body: 'Multiple Class I railroads and intermodal terminals converge here, and distribution space runs tight. A container on your own lot adds secure freight and equipment overflow without another lease.' },
@@ -975,8 +1057,8 @@ export const cities: City[] = [
       body: 'Most requests in the KC metro are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Kansas City, MO',
-      description: `Buying a shipping container in Kansas City? We provide ${CONDITION.label} containers with depot-based delivery to Jackson, Clay, and Platte counties.`,
+      title: 'Used Shipping Containers for Sale in Kansas City, MO',
+      description: `Shipping containers for sale in Kansas City, MO: ${CONDITION.label}${sized('kansas-city-shipping-containers')}, delivered to Jackson, Clay and Platte counties.${pricedTail('kansas-city-shipping-containers')}`,
     },
   },
   // Charlotte, added 2026-10-21. Ground truth: UDO Project/.outputs/research/locations/2026-10-21-charlotte.md
@@ -991,7 +1073,7 @@ export const cities: City[] = [
     stateSlug: 'north-carolina',
     region: 'depot',
     eyebrow: 'Charlotte · Mecklenburg County',
-    saleHeading: 'Shipping containers for sale in Charlotte, 20ft and 40ft.',
+    saleHeading: 'Used shipping and storage containers for sale in Charlotte',
     lede: 'From Uptown to the edges of Mecklenburg County, we deliver used steel containers across Charlotte. Every quote is priced to your ZIP.',
     delivery: {
       headline: 'Mecklenburg County',
@@ -1004,7 +1086,7 @@ export const cities: City[] = [
       title: 'Charlotte, NC delivery area map',
     },
     content: {
-      h2: 'Why Charlotte buyers choose Steel Box Direct',
+      h2: 'Buying a used shipping container in Charlotte',
       intro: 'Charlotte is growing fast. The U.S. Census Bureau\'s latest estimates show it gained 20,731 residents from 2024 to 2025, more than any other U.S. city. More homes and more building mean more need for safe storage. We stock used Wind & Water Tight containers. New (one-trip) and Cargo Worthy containers are by special request, and so are 10ft sizes.',
       features: [
         { title: 'Plan for Red Clay', body: 'The red clay soils common to the Piedmont drain slowly and turn soft and sticky when wet. Plan for a firm, level spot that drains well. You can check your lot on the Charlotte-Mecklenburg flood maps, and the city notes that flooding can happen both inside and outside the mapped floodplains.' },
@@ -1039,8 +1121,11 @@ export const cities: City[] = [
       body: 'Most requests in Mecklenburg County are answered within 4 business hours.',
     },
     seo: {
-      title: 'Shipping & Storage Containers for Sale in Charlotte, NC',
-      description: `Shipping containers for sale in Charlotte, NC. ${CONDITION.label} 20ft and 40ft, depot delivery across Mecklenburg County, priced by ZIP.`,
+      title: 'Used Shipping Containers for Sale in Charlotte, NC',
+      description: `Shipping containers for sale in Charlotte, NC: ${CONDITION.label}${sized('charlotte-shipping-containers')}, delivered to Mecklenburg County.${pricedTail('charlotte-shipping-containers')}`,
     },
+    nearby: [
+      { slug: 'charleston-shipping-containers', anchor: 'used shipping containers in Charleston' },
+    ],
   },
 ];

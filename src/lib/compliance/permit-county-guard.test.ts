@@ -113,6 +113,7 @@ import {
   PERMIT_DISCLAIMER,
   MUNICIPAL_CARVE_OUT,
   DELIVERY_ACCESS,
+  permitCityAnchor,
   type PermitCounty,
 } from '../../data/permitCounties';
 
@@ -306,7 +307,9 @@ function expectedSectionText(county: PermitCounty): string {
   }
   const note = multiOfficeNote(county);
   if (note) parts.push(note);
-  parts.push(county.cities.map((c) => `Containers in ${c.city}, ${c.state}`).join(' and '));
+  // Anchor wording updated 2026-12-09 (owner-approved city page for sale build): read from the same
+  // data function the page renders, so the anti-invention comparison still covers every character.
+  parts.push(county.cities.map((c) => permitCityAnchor(county, c)).join(' and '));
   return parts.join(' ');
 }
 
