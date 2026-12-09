@@ -72,7 +72,7 @@ export const homeFaqs: HomeFaqItem[] = [
     a: "Corten steel, painted inside and out. On crushed-stone pads with airflow underneath, it can last for decades. We'll show you how to prep the site.",
   },
   {
-    q: 'Can you get it back my driveway?',
+    q: 'Can you get it back up my driveway?',
     a: "Usually yes. Tilt-bed needs ~100 ft of approach and firm ground. For tight or soft sites, crane-set works with no lane damage. We'll scout before we schedule.",
   },
   {
