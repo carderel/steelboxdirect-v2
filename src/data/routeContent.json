@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
   "routes": {
-    "/": { "hash": "73585726bfa800daa22cb9f78c7ca8d8bc68b3e2a89eb592ff4b4b0b9e514f7e", "lastmod": "2026-12-06T16:14:59-05:00" },
-    "/about/": { "hash": "e02ff40bf90226830ce0b6a1a219dc28693edc8046a76836de2d0dcaf3e5dc24", "lastmod": "2026-12-06T13:14:40-05:00" },
+    "/": { "hash": "c97139ce3096462d0c306b44022fd32f970b878f05f4d9833f0c1bcb54f02ab6", "lastmod": "2026-12-09T17:48:56+00:00" },
+    "/about/": { "hash": "a58a2553a176d95934bbb01c5f829d8286d508ef127d50b8d95a1040ca9cbff5", "lastmod": "2026-12-09T17:48:56+00:00" },
     "/admin/dashboard/": { "hash": "78944245ec0e3a86258704e929ff1fd55ed7e86adbc93f8f62dcb363b7155e19", "lastmod": "2026-10-06T17:57:08+00:00" },
     "/admin/login/": { "hash": "db9d90c74d7fd65d17491a5ade19d97fd2a4c69042fdfbb261bbc2c57c09c1f5", "lastmod": "2026-10-06T17:57:08+00:00" },
     "/admin/reset/": { "hash": "21e732ec48a6c28052c029aa15245c0ed82bc26f076e94e4049f11b3a751ffda", "lastmod": "2026-10-06T17:57:08+00:00" },
-    "/ai-info/": { "hash": "ce18d367b6bd31c365725d84cf93739a179c8929bf81380b721a090822cbfb9e", "lastmod": "2026-12-06T13:36:53-05:00" },
+    "/ai-info/": { "hash": "202fca5ce60dc6f3ea32c1fac3f8d92e4562f3a3ba97a2c6657d860ba0cc84de", "lastmod": "2026-12-09T17:48:56+00:00" },
     "/blog/": { "hash": "6d1904868768976458ae7b3c3c26402870b2dadae5ed9f234d70a194f0ad9362", "lastmod": "2026-12-06T12:58:31-05:00" },
     "/blog/12-things-never-store-in-a-shipping-container/": { "hash": "f158857e2a93efd8e68e9043488dc0e66d823f96bee2049f1176db81af94ac99", "lastmod": "2026-12-06T13:58:14-05:00" },
     "/blog/20ft-vs-40ft-shipping-container/": { "hash": "488d69f7e551236c7aa96cc7950cd830fa78caf8258aef98b3ca28e5edc702ad", "lastmod": "2026-12-06T13:58:14-05:00" },
