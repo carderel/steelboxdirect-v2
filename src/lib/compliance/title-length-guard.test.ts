@@ -31,8 +31,22 @@ describe('page titles fit in 60 characters', () => {
     });
   }
 
-  it('the homepage keeps the brand in its title', () => {
+  // Owner 2026-12-09 (audit item 10): the homepage title must carry the exact phrase "Shipping
+  // Containers for Sale" and all four home states, within 60 characters, keeping "| Steel Box Direct"
+  // only if it fits. It cannot: the phrase, "OH, IN, KY & WV" and the brand need 61 characters with
+  // single spaces and no separator, so the owner-approved fallback drops the brand from the title.
+  // The brand stays in og:site_name and the Organization schema. This replaces the earlier
+  // "keeps the brand" assertion, which the owner's ruling superseded.
+  it('the homepage title leads with Shipping Containers for Sale and names OH, IN, KY & WV', () => {
     const src = readFileSync(join(process.cwd(), 'src/pages/index.astro'), 'utf8');
-    expect(src.match(/\n\s+title="([^"]+)"/)?.[1]).toContain('Steel Box Direct');
+    const title = src.match(/\n\s+title="([^"]+)"/)?.[1] ?? '';
+    expect(title).toContain('Shipping Containers for Sale');
+    expect(title).toContain('OH, IN, KY & WV');
+    expect(title.length).toBeLessThanOrEqual(60);
+  });
+
+  it('the homepage still names the brand in og:site_name', () => {
+    const src = readFileSync(join(process.cwd(), 'src/layouts/BaseLayout.astro'), 'utf8');
+    expect(src).toContain('<meta property="og:site_name" content="Steel Box Direct" />');
   });
 });
