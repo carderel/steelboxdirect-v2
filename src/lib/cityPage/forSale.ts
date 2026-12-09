@@ -92,7 +92,8 @@ export function cityPriceFaqQuestion(city: string): string {
 /**
  * The answer: one sentence, every condition inside it. Every value is read from the feed record for
  * this metro and formatted through src/data/pricing.ts (formatPrice, effectiveSinceLabel). The basis
- * clause reuses the price block wording, "the ZIP at the population center of the metro area".
+ * clause names the METRO, never the city, because a centroid ZIP is often outside city limits
+ * (Detroit prices from 48072, which is Berkley). Wording set by owner review 2026-12-09.
  */
 export function cityPriceFaqSentence(args: {
   city: string;
@@ -104,7 +105,7 @@ export function cityPriceFaqSentence(args: {
   const { city, zip, sizeLabel, delivered, effectiveSince } = args;
   return (
     `As of ${effectiveSinceLabel(effectiveSince)}, the average starting price for a ${sizeLabel} used shipping container ` +
-    `delivered to ZIP ${zip} (${city}, the ZIP at the population center of the metro area) is ${formatPrice(delivered)}; ` +
+    `delivered to ZIP ${zip}, the ZIP at the population center of the ${city} metro area, is ${formatPrice(delivered)}; ` +
     `your quote may be more or less.`
   );
 }

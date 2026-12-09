@@ -90,7 +90,9 @@ describe('city price FAQ: one self-contained sentence', () => {
       expect(faq.a).toContain(effectiveSinceLabel(sku.effectiveSince));
       expect(faq.a).toContain('average starting price');
       expect(faq.a).toContain('20ft');
-      expect(faq.a).toContain('population center');
+      expect(faq.a).toContain(`ZIP ${centroid.zip}, the ZIP at the population center of the ${c.city} metro area, is $`);
+      // The ZIP must never read as if it sat inside the city (owner review 2026-12-09).
+      expect(faq.a).not.toContain(`(${c.city}`);
       expect(faq.a).toContain(DISCLAIMER);
       expect(faq.a).toContain(`$${sku.delivered.toLocaleString('en-US')}`);
       expect(faq.a).not.toMatch(DASHES);

@@ -478,6 +478,8 @@ const CITY_ANCHOR_WORDINGS: Array<(city: string, state: string) => string> = [
   (city, state) => `Used containers in ${city}, ${state}`,
   (city) => `Buy a container in ${city}`,
   (city) => `Storage containers for sale in ${city}`,
+  (city, state) => `${city}, ${state} containers for sale`,
+  (city) => `Shipping containers delivered in ${city}`,
 ];
 
 const cityAnchorByKey: Map<string, string> = (() => {

@@ -13,8 +13,17 @@ const sized = (slug: string): string => {
   return lengths ? ` ${lengths}` : '';
 };
 
-/** The price pointer, only for a metro whose page renders a figure (same feed gate as the sizes). */
-const pricedTail = (slug: string): string => (saleLengthPhrase(slug) ? ' See today\'s price.' : '');
+/** Longest meta description a city page may carry. cities.test.ts asserts it. */
+export const CITY_META_MAX = 160;
+
+/**
+ * Appends the price pointer to a description, only for a metro whose page renders a figure (same
+ * feed gate as the sizes) and only when it still fits in CITY_META_MAX characters.
+ */
+const withPriceTail = (slug: string, base: string): string => {
+  const tail = ' See today\'s price.';
+  return saleLengthPhrase(slug) && base.length + tail.length <= CITY_META_MAX ? base + tail : base;
+};
 
 export interface CityMap {
   bbox: string;
@@ -134,7 +143,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Cincinnati, OH',
-      description: `Shipping containers for sale in Cincinnati, OH: ${CONDITION.label}${sized('cincinnati-shipping-containers')}, delivered to Hamilton, Clermont and Warren counties.${pricedTail('cincinnati-shipping-containers')}`,
+      description: withPriceTail('cincinnati-shipping-containers', `Shipping containers for sale in Cincinnati, OH: ${CONDITION.label}${sized('cincinnati-shipping-containers')}, delivered to Hamilton, Clermont and Warren counties.`),
     },
     nearby: [
       { slug: 'dayton-shipping-containers', anchor: 'shipping containers for sale in Dayton' },
@@ -203,7 +212,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Dayton, OH',
-      description: `Shipping containers for sale in Dayton, OH: ${CONDITION.label}${sized('dayton-shipping-containers')}, delivered to Montgomery, Greene and Miami counties.${pricedTail('dayton-shipping-containers')}`,
+      description: withPriceTail('dayton-shipping-containers', `Shipping containers for sale in Dayton, OH: ${CONDITION.label}${sized('dayton-shipping-containers')}, delivered to Montgomery, Greene and Miami counties.`),
     },
     nearby: [
       { slug: 'cincinnati-shipping-containers', anchor: 'Cincinnati shipping containers' },
@@ -272,7 +281,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Columbus, OH',
-      description: `Shipping containers for sale in Columbus, OH: ${CONDITION.label}${sized('columbus-shipping-containers')}, delivered to Franklin, Delaware and Licking counties.${pricedTail('columbus-shipping-containers')}`,
+      description: withPriceTail('columbus-shipping-containers', `Shipping containers for sale in Columbus, OH: ${CONDITION.label}${sized('columbus-shipping-containers')}, delivered to Franklin, Delaware and Licking counties.`),
     },
     nearby: [
       { slug: 'dayton-shipping-containers', anchor: 'used containers in Dayton' },
@@ -338,7 +347,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Indianapolis, IN',
-      description: `Shipping containers for sale in Indianapolis, IN: ${CONDITION.label}${sized('indianapolis-shipping-containers')}, delivered to Marion, Hamilton and Hendricks counties.${pricedTail('indianapolis-shipping-containers')}`,
+      description: withPriceTail('indianapolis-shipping-containers', `Shipping containers for sale in Indianapolis, IN: ${CONDITION.label}${sized('indianapolis-shipping-containers')}, delivered to Marion, Hamilton and Hendricks counties.`),
     },
     nearby: [
       { slug: 'cincinnati-shipping-containers', anchor: 'containers for sale in Cincinnati' },
@@ -404,7 +413,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Louisville, KY',
-      description: `Shipping containers for sale in Louisville, KY: ${CONDITION.label}${sized('louisville-shipping-containers')}, delivered to Jefferson, Oldham and Bullitt counties.${pricedTail('louisville-shipping-containers')}`,
+      description: withPriceTail('louisville-shipping-containers', `Shipping containers for sale in Louisville, KY: ${CONDITION.label}${sized('louisville-shipping-containers')}, delivered to Jefferson, Oldham and Bullitt counties.`),
     },
     nearby: [
       { slug: 'lexington-shipping-containers', anchor: 'shipping containers for sale in Lexington' },
@@ -471,7 +480,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Lexington, KY',
-      description: `Shipping containers for sale in Lexington, KY: ${CONDITION.label}${sized('lexington-shipping-containers')}, delivered to Fayette, Jessamine and Scott counties.${pricedTail('lexington-shipping-containers')}`,
+      description: withPriceTail('lexington-shipping-containers', `Shipping containers for sale in Lexington, KY: ${CONDITION.label}${sized('lexington-shipping-containers')}, delivered to Fayette, Jessamine and Scott counties.`),
     },
     nearby: [
       { slug: 'louisville-shipping-containers', anchor: 'containers for sale in Louisville' },
@@ -541,7 +550,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Huntington, WV',
-      description: `Shipping containers for sale in Huntington, WV: ${CONDITION.label}${sized('huntington-shipping-containers')}, delivered to Cabell, Wayne and Putnam counties.${pricedTail('huntington-shipping-containers')}`,
+      description: withPriceTail('huntington-shipping-containers', `Shipping containers for sale in Huntington, WV: ${CONDITION.label}${sized('huntington-shipping-containers')}, delivered to Cabell, Wayne and Putnam counties.`),
     },
     nearby: [
       { slug: 'lexington-shipping-containers', anchor: 'used containers in Lexington' },
@@ -611,7 +620,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Cleveland, OH',
-      description: `Shipping containers for sale in Cleveland, OH: ${CONDITION.label}${sized('cleveland-shipping-containers')}, delivered to Cuyahoga, Lorain and Lake counties.${pricedTail('cleveland-shipping-containers')}`,
+      description: withPriceTail('cleveland-shipping-containers', `Shipping containers for sale in Cleveland, OH: ${CONDITION.label}${sized('cleveland-shipping-containers')}, delivered to Cuyahoga, Lorain and Lake counties.`),
     },
     nearby: [
       { slug: 'columbus-shipping-containers', anchor: 'Columbus, Ohio containers' },
@@ -677,7 +686,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Savannah, GA',
-      description: `Shipping containers for sale in Savannah, GA: ${CONDITION.label}${sized('savannah-shipping-containers')}, delivered to Chatham, Effingham and Bryan counties.${pricedTail('savannah-shipping-containers')}`,
+      description: withPriceTail('savannah-shipping-containers', `Shipping containers for sale in Savannah, GA: ${CONDITION.label}${sized('savannah-shipping-containers')}, delivered to Chatham, Effingham and Bryan counties.`),
     },
     nearby: [
       { slug: 'charleston-shipping-containers', anchor: 'Charleston, South Carolina containers' },
@@ -740,7 +749,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Charleston, SC',
-      description: `Shipping containers for sale in Charleston, SC: ${CONDITION.label}${sized('charleston-shipping-containers')}, delivered to Charleston, Berkeley and Dorchester counties.${pricedTail('charleston-shipping-containers')}`,
+      description: withPriceTail('charleston-shipping-containers', `Shipping containers for sale in Charleston, SC: ${CONDITION.label}${sized('charleston-shipping-containers')}, delivered to Charleston, Berkeley and Dorchester counties.`),
     },
     nearby: [
       { slug: 'savannah-shipping-containers', anchor: 'shipping containers for sale in Savannah' },
@@ -808,7 +817,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Norfolk, VA',
-      description: `Shipping containers for sale in Norfolk, VA: ${CONDITION.label}${sized('norfolk-shipping-containers')}, delivered to Norfolk, Virginia Beach and Chesapeake.${pricedTail('norfolk-shipping-containers')}`,
+      description: withPriceTail('norfolk-shipping-containers', `Shipping containers for sale in Norfolk, VA: ${CONDITION.label}${sized('norfolk-shipping-containers')}, delivered to Norfolk, Virginia Beach and Chesapeake.`),
     },
   },
   {
@@ -871,7 +880,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Houston, TX',
-      description: `Shipping containers for sale in Houston, TX: ${CONDITION.label}${sized('houston-shipping-containers')}, delivered to Harris, Fort Bend and Montgomery counties.${pricedTail('houston-shipping-containers')}`,
+      description: withPriceTail('houston-shipping-containers', `Shipping containers for sale in Houston, TX: ${CONDITION.label}${sized('houston-shipping-containers')}, delivered to Harris, Fort Bend and Montgomery counties.`),
     },
   },
   {
@@ -932,7 +941,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in New York, NY',
-      description: `Shipping containers for sale in New York, NY: ${CONDITION.label}${sized('new-york-shipping-containers')}, delivered to the five boroughs, Nassau and Westchester.${pricedTail('new-york-shipping-containers')}`,
+      description: withPriceTail('new-york-shipping-containers', `Shipping containers for sale in New York, NY: ${CONDITION.label}${sized('new-york-shipping-containers')}, delivered to the five boroughs, Nassau and Westchester.`),
     },
   },
   {
@@ -994,7 +1003,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Detroit, MI',
-      description: `Shipping containers for sale in Detroit, MI: ${CONDITION.label}${sized('detroit-shipping-containers')}, delivered to Wayne, Oakland and Macomb counties.${pricedTail('detroit-shipping-containers')}`,
+      description: withPriceTail('detroit-shipping-containers', `Shipping containers for sale in Detroit, MI: ${CONDITION.label}${sized('detroit-shipping-containers')}, delivered to Wayne, Oakland and Macomb counties.`),
     },
     nearby: [
       { slug: 'cleveland-shipping-containers', anchor: 'shipping containers for sale in Cleveland' },
@@ -1058,7 +1067,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Kansas City, MO',
-      description: `Shipping containers for sale in Kansas City, MO: ${CONDITION.label}${sized('kansas-city-shipping-containers')}, delivered to Jackson, Clay and Platte counties.${pricedTail('kansas-city-shipping-containers')}`,
+      description: withPriceTail('kansas-city-shipping-containers', `Shipping containers for sale in Kansas City, MO: ${CONDITION.label}${sized('kansas-city-shipping-containers')}, delivered to Jackson, Clay and Platte counties.`),
     },
   },
   // Charlotte, added 2026-10-21. Ground truth: UDO Project/.outputs/research/locations/2026-10-21-charlotte.md
@@ -1122,7 +1131,7 @@ export const cities: City[] = [
     },
     seo: {
       title: 'Used Shipping Containers for Sale in Charlotte, NC',
-      description: `Shipping containers for sale in Charlotte, NC: ${CONDITION.label}${sized('charlotte-shipping-containers')}, delivered to Mecklenburg County.${pricedTail('charlotte-shipping-containers')}`,
+      description: withPriceTail('charlotte-shipping-containers', `Shipping containers for sale in Charlotte, NC: ${CONDITION.label}${sized('charlotte-shipping-containers')}, delivered to Mecklenburg County.`),
     },
     nearby: [
       { slug: 'charleston-shipping-containers', anchor: 'used shipping containers in Charleston' },

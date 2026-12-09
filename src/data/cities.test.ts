@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cities } from './cities';
+import { cities, CITY_META_MAX } from './cities';
 
 const VALID_PERSONAS = ['farmers', 'contractors', 'homeowners', 'businesses'];
 
@@ -131,6 +131,11 @@ describe('city for-sale fields', () => {
         expect(base).toMatch(/storage containers for sale/i);
         expect(base, 'a size is appended from the feed, never typed').not.toMatch(/\b\d+\s?(?:ft|foot|feet|')/i);
         expect(base, 'the template adds the full stop').not.toMatch(/[.:]$/);
+      });
+
+      it('keeps the meta description within the city limit', () => {
+        expect(c.seo.description.length).toBeLessThanOrEqual(CITY_META_MAX);
+        expect(CITY_META_MAX).toBe(160);
       });
 
       it('uses the used-shipping-container content heading', () => {
