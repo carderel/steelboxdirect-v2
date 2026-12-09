@@ -162,7 +162,13 @@ const crumbs = [
 // NO PRICE, ANYWHERE ON THIS PAGE, and not even an import that could become one. The 2026-08-17
 // override allows a figure on a CITY page under four conditions, one of which is a named ZIP. A state
 // is not a ZIP, so there is no honest way to state one here and the page links to /cost/ instead.
-const title = `Shipping Containers in ${entry.state}: Where We Deliver`;
+// "for Sale" is the purchase intent the page answers (audit item 11a, 2026-12-09). The brand suffix is
+// added only when the whole title stays within 60 characters; North Carolina, South Carolina and West
+// Virginia run 64 to 65 with it, so those three ship the bare form.
+const TITLE_MAX = 60;
+const titleBase = `Shipping Containers for Sale in ${entry.state}`;
+const titleBranded = `${titleBase} | Steel Box Direct`;
+const title = titleBranded.length <= TITLE_MAX ? titleBranded : titleBase;
 // Singular wording when the state has one city: "each metro" and "each one" read wrong over a
 // single card.
 const single = entry.cities.length === 1;
@@ -201,7 +207,7 @@ const description =
         <span class="nm">{entry.state}</span>
         <span class="tg">{regionTag}</span>
       </div>
-      <h1 class="ls_headline">Shipping Containers in <em>{entry.state}.</em></h1>
+      <h1 class="ls_headline">Shipping Containers for Sale in <em>{entry.state}.</em></h1>
       <p class="ls_lede">
         {single ? 'The one' : `All ${entry.cities.length}`} {entry.state} {single ? 'market' : 'markets'} we deliver to, with how {single ? 'it is' : 'each one is'} fulfilled written on the card instead of left for you to guess.
       </p>
@@ -238,7 +244,7 @@ const description =
               {c.geography.interstates.length > 0 && (
                 <span class="ls_tile_routes">{c.geography.interstates.join(' · ')}</span>
               )}
-              <span class="ls_tile_go">Containers in {c.city} &rarr;</span>
+              <span class="ls_tile_go">Shipping containers for sale in {c.city} &rarr;</span>
             </a>
           </li>
         ))}
