@@ -6,6 +6,7 @@ import { serializeWithLastmod, routeLastmodIndexPlugin } from './src/lib/seo/sit
 import { sitemapAllowsCategoryUrl } from './src/lib/seo/blogCategoryIndexing.mjs';
 import { supabaseCspIntegration } from './src/lib/aeo/supabaseCspIntegration.mjs';
 import { rehypeEagerImages } from './src/lib/seo/rehypeEagerImages.mjs';
+import { pruneUnreferencedImagesIntegration } from './src/lib/images/pruneUnreferencedImages.mjs';
 
 /**
  * THE 77 RETIRED COUNTY PERMIT URLs ARE NOT IN THIS FILE ANY MORE (moved 2026-09-17).
@@ -98,5 +99,9 @@ export default defineConfig({
       },
       serialize: serializeWithLastmod,
     }),
+    // Last on purpose: deletes image originals in dist/_astro that no built file references. Astro
+    // does this itself for static output but not for 'hybrid' (audit item 14a, 2026-12-09); the
+    // reasoning and the exact rule are in the header of src/lib/images/pruneUnreferencedImages.mjs.
+    pruneUnreferencedImagesIntegration(),
   ],
 });
