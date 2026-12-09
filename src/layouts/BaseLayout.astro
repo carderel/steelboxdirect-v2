@@ -33,6 +33,10 @@ interface Props {
   // Absolute URL for og:image/twitter:image AND the Article schema's `image`
   // (e.g. a blog post's resolved hero photo). Falls back to the site og-image.
   ogImage?: string;
+  // Open Graph object type. 'website' everywhere except blog posts, which pass 'article' (audit item
+  // 13a, 2026-12-09). Kept separate from pageType on purpose: pageType drives the sidebar and the home
+  // class, and changing a post's pageType to get og:type would move those too.
+  ogType?: 'website' | 'article';
   schema?: PageSchemaInput;
 }
 
@@ -48,6 +52,7 @@ const {
   breadcrumbs,
   floatingSidebar,
   ogImage,
+  ogType = 'website',
   schema = { kind: 'excluded' } as PageSchemaInput,
 } = Astro.props;
 const resolvedOgImage = ogImage ?? 'https://steelboxdirect.com/og-image.png';
@@ -90,7 +95,7 @@ const isProd = import.meta.env.PROD;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:url" content={`https://steelboxdirect.com${Astro.url.pathname}`} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -106,6 +111,7 @@ const isProd = import.meta.env.PROD;
     <link rel="canonical" href={`https://steelboxdirect.com${Astro.url.pathname}`} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="Steel Box Direct Blog" href="https://steelboxdirect.com/rss.xml" />
     <title>{title}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">

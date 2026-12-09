@@ -76,6 +76,7 @@ const breadcrumbs = [
   breadcrumbs={breadcrumbs}
   noindex={post.data.draft}
   ogImage={ogImageUrl}
+  ogType="article"
   schema={{ kind: 'blogPost', title: post.data.title, description: post.data.description, author: post.data.author,
     datePublished: post.data.pubDate.toISOString().slice(0,10),
     dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString().slice(0,10),
