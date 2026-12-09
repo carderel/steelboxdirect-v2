@@ -50,6 +50,7 @@ import {
   type LookupOutcome,
   type ZipSku,
 } from '../../lib/pricing/zipPrice';
+import { quoteHrefFromPrice } from '../../lib/quote-handoff';
 
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'Instant price' }];
 
@@ -137,6 +138,10 @@ const sizeOptions: { value: string; label: string }[] = [
   { value: '40hc', label: '40ft high cube' },
 ];
 const inputZip = zip || (view === 'invalid' ? (rawZip ?? '').slice(0, 10) : '');
+// Every quote link on this page carries the ZIP being priced and the chosen size, mapped to the
+// /quote/ form's own values, so the visitor does not type them twice (audit item 6, 2026-12-09).
+// zip is empty for an invalid entry and for a guess that could not be priced, so those links stay bare.
+const quoteHref = quoteHrefFromPrice({ zip: zip || null, priceSize: rawSize });
 ---
 
 <BaseLayout
@@ -220,7 +225,7 @@ const inputZip = zip || (view === 'invalid' ? (rawZip ?? '').slice(0, 10) : '');
         ) : withheldLabels.length > 0 ? (
           <p class="zp_result_none zp_result_withheld">
             We cannot show an instant price for delivery to {result.zip} right now.
-            {' '}<a href="/quote/">Request a quote</a> and we will price it for you.
+            {' '}<a href={quoteHref}>Request a quote</a> and we will price it for you.
           </p>
         ) : (
           <p class="zp_result_none">
@@ -234,7 +239,7 @@ const inputZip = zip || (view === 'invalid' ? (rawZip ?? '').slice(0, 10) : '');
         {lines.length > 0 && withheldLabels.length > 0 && (
           <p class="zp_result_unavail zp_result_withheld">
             We cannot show an instant price for delivery to {result.zip} right now for: {withheldLabels.join(', ')}.
-            {' '}<a href="/quote/">Request a quote</a> and we will price it for you.
+            {' '}<a href={quoteHref}>Request a quote</a> and we will price it for you.
           </p>
         )}
 
@@ -274,7 +279,7 @@ const inputZip = zip || (view === 'invalid' ? (rawZip ?? '').slice(0, 10) : '');
         )}
 
         <div class="zp_result_cta">
-          <a class="btn" href="/quote/">Get my quote</a>
+          <a class="btn" href={quoteHref}>Get my quote</a>
           <a class="btn-ghost" href="tel:+15135462543">Or call (513) 546-2543</a>
         </div>
       </div>
@@ -291,7 +296,7 @@ const inputZip = zip || (view === 'invalid' ? (rawZip ?? '').slice(0, 10) : '');
           {view === 'error' && <>We could not get a price for {zip} right now. Request a quote or call and we will price it for you.</>}
         </p>
         <div class="zp_result_cta">
-          <a class="btn" href="/quote/">Request a quote</a>
+          <a class="btn" href={quoteHref}>Request a quote</a>
           <a class="btn-ghost" href="tel:+15135462543">Or call (513) 546-2543</a>
         </div>
       </div>
@@ -318,7 +323,7 @@ const inputZip = zip || (view === 'invalid' ? (rawZip ?? '').slice(0, 10) : '');
       <p>
         To see what moves a delivered total, read the <a href="/cost/">cost guide</a>. To find your
         city, browse <a href="/locations/">our locations</a>. Ready to buy?
-        <a href="/quote/">Request a quote</a>.
+        <a href={quoteHref}>Request a quote</a>.
       </p>
     </div>
   </section>

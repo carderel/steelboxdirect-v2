@@ -225,6 +225,7 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
   <script>
     import { formatForSubmission, clearAttribution, getAttributionData } from '../../lib/attribution';
     import { exceedsRtoQuantity } from '../../lib/rto-eligibility';
+    import { quoteZipFromParam } from '../../lib/quote-handoff';
 
     const urlParams = new URLSearchParams(window.location.search);
     const sizeFromUrl = urlParams.get('size');
@@ -237,6 +238,12 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
       const attribution = getAttributionData();
       if (attribution?.session.calculatorResult && sizeSelect) sizeSelect.value = attribution.session.calculatorResult;
     }
+
+    // Prefill the delivery ZIP from /quote/?zip= (the /price/ handoff). Only a 5 digit ZIP is used,
+    // and never over anything the visitor has already typed.
+    const zipFromUrl = quoteZipFromParam(urlParams.get('zip'));
+    const zipInput = document.getElementById('delivery_zip') as HTMLInputElement | null;
+    if (zipFromUrl && zipInput && !zipInput.value) zipInput.value = zipFromUrl;
 
     // Preselect rent-to-own payment intent from /quote/?pay=rto (e.g. CTAs on /rent-to-own/)
     const payFromUrl = urlParams.get('pay');
