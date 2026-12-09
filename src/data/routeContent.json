@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "routes": {
-    "/": { "hash": "a65bbb87e75e763742f30ab2e19fab663a875a4b4c336ffd753f201802dacee9", "lastmod": "2026-12-09T12:56:45-05:00" },
+    "/": { "hash": "4e8f1da75610894cf9e37232ce214e48770b85144d2f07de6ec8b427eabcaffa", "lastmod": "2026-12-09T13:06:54-05:00" },
     "/about/": { "hash": "a58a2553a176d95934bbb01c5f829d8286d508ef127d50b8d95a1040ca9cbff5", "lastmod": "2026-12-09T17:48:56+00:00" },
     "/admin/dashboard/": { "hash": "78944245ec0e3a86258704e929ff1fd55ed7e86adbc93f8f62dcb363b7155e19", "lastmod": "2026-10-06T17:57:08+00:00" },
     "/admin/login/": { "hash": "db9d90c74d7fd65d17491a5ade19d97fd2a4c69042fdfbb261bbc2c57c09c1f5", "lastmod": "2026-10-06T17:57:08+00:00" },
