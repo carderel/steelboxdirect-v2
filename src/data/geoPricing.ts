@@ -106,7 +106,7 @@ export const geoSkuKeys: GeoSkuKey[] = ['20ftCargo', '40ftStandard', '40ftStanda
  * ISO date of the last successful, fully validated harvest run, or null before the first one.
  * OPERATIONAL ONLY, never rendered on any surface. See rule 4 in the header.
  */
-export const lastVerified: string | null = '2026-12-06';
+export const lastVerified: string | null = '2026-12-10';
 
 /**
  * Metro slug to priced record. Empty until the first harvest run commits, which is why every
@@ -158,7 +158,7 @@ export const geoPricing: Record<string, GeoMetroPricing> = {
       },
       "40ftStandardHC": {
         delivered: 3070,
-        pickup: 2570,
+        pickup: 2680,
         pickupDistanceMiles: 7.1,
         available: true,
         effectiveSince: "2026-10-21"
