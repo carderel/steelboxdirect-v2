@@ -27,6 +27,7 @@ import {
   isBulkLead,
   notesSuggestBulk,
   quantityLabel,
+  sellerEmailFields,
   sellerSubject,
 } from '../pages/api/submit-quote';
 
@@ -237,35 +238,36 @@ describe('quantityLabel', () => {
 });
 
 /**
- * Structural checks. The quantity field is scored and emailed but must NEVER reach the leads
- * insert: the table has no quantity column, and an unknown column makes every insert fail. That is
- * the class of bug that cost this project 104 days of leads in June, so it is pinned in a test
- * rather than left to review.
+ * Quantity is scored, emailed and (since 20261117030000_lead_all_fields.sql) stored. The insert
+ * writes the new columns, but if they are rejected it retries with the CORE row only, the insert
+ * that has always worked. An unknown column makes every insert fail (104 days of leads lost in
+ * June 2026), so the core row must never carry quantity or any other new column. Pinned here.
  */
-describe('quantity is an email only pass through', () => {
+describe('quantity is stored, never at the cost of the core insert', () => {
   const source = readSource();
 
-  it('is not in the leads insert', () => {
-    const insert = source.slice(source.indexOf(".from('leads')"), source.indexOf('distance_miles: distance,'));
-    expect(insert).toContain('size_preference: data.size_preference');
-    expect(insert).not.toContain('quantity');
-    // The 2026-11-19 per-container sizes and bulk box are email only too (no such columns).
-    for (const col of ['size_2', 'size_3', 'size_4', 'bulk_details', 'raw_fields']) {
-      expect(insert).not.toContain(col);
+  it('is not in the core (fallback) insert row', () => {
+    const start = source.indexOf('const coreRow = {');
+    expect(start).toBeGreaterThan(-1);
+    const core = source.slice(start, source.indexOf('distance_miles: distance,', start));
+    expect(core).toContain('size_preference: data.size_preference');
+    for (const col of ['quantity', 'payment_intent', 'receive_method', 'raw_fields', 'utm_campaign', 'priority_label']) {
+      expect(core).not.toContain(col);
     }
   });
 
   it('is in the seller email body, above Size', () => {
-    expect(source).toContain('Quantity: ${quantityLabel(data.quantity)}\\nSize:');
+    expect(source).toContain('Quantity: ${f.Quantity}\\nSize:');
+    const keys = Object.keys(sellerEmailFields(lead({ quantity: '5_9' }) as any, 40, null, false));
+    expect(keys.indexOf('Quantity')).toBeLessThan(keys.indexOf('Size'));
+    expect(sellerEmailFields(lead({ quantity: '5_9' }) as any, 40, null, false).Quantity).toBe('5 to 9');
   });
 
   it('puts a [BULK] prefix in the seller subject without losing [ACTION NEEDED]', () => {
-    // The subject is built by sellerSubject (2026-11-19), so it is asserted on output, not source.
-    const bulk = lead({ quantity: '20_plus' });
+    const bulk = lead({ quantity: '20_plus' }) as any;
     expect(sellerSubject(bulk, 90, false)).toBe('[ACTION NEEDED] [BULK] New Quote Request - Test Buyer - 40ft - Score: 90');
     expect(sellerSubject(bulk, 90, true)).toBe('[BULK] New Quote Request - Test Buyer - 40ft - Score: 90');
-    expect(sellerSubject(lead(), 40, true)).toBe('New Quote Request - Test Buyer - 40ft - Score: 40');
-    expect(source).toContain('subject: sellerSubject(data, score, dbSaved),');
+    expect(sellerSubject(lead() as any, 40, true)).toBe('New Quote Request - Test Buyer - 40ft - Score: 40');
   });
 });
 

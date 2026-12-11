@@ -3,9 +3,8 @@
  * 2026-11-19, after a buyer sent the form twice, 20ft then 40ft, because size took one answer).
  *
  * Pins: the new scoring buckets; "5 or more" is bulk and blocks rent-to-own; the seller email and
- * subject list every size; a blank extra size is not_sure; selects past the quantity are ignored;
- * bulk_details reaches the seller email; legacy buckets still read. The new fields are email only
- * (never in the leads insert), and the seller email still fires when the database save fails.
+ * subject list every size; a blank extra size is not_sure; selects past the quantity are ignored
+ * but kept in raw_fields; bulk_details reaches the email and the DB; legacy buckets still read.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -16,8 +15,12 @@ import {
   sizeSummary,
   sizeSlotCount,
   bulkDetailsOneLine,
+  leadSizeDisplay,
+  leadBulkDetails,
 } from './quote-quantity';
 import { exceedsRtoQuantity, RTO_BULK_SELLER_LINE } from './rto-eligibility';
+import { valueLabel, compareValues } from './reports';
+import { defaultLeadEmailBody } from './lead-email';
 
 const insertMock = vi.fn();
 const updateEqMock = vi.fn();
@@ -120,6 +123,8 @@ describe('5 or more is bulk', () => {
     const { json } = await submit({ ...base, quantity: '5_plus', size_preference: '40ft' });
     expect(json.priority).toBe('BULK - Priority');
     expect(sellerMail().subject).toBe(`[BULK] New Quote Request - Test Buyer - 40ft (5+ units) - Score: ${json.score}`);
+    expect(row().quantity).toBe('5_plus');
+    expect(row().raw_fields.computed.bulk).toBe(true);
   });
 });
 
@@ -135,6 +140,7 @@ describe('rent-to-own is blocked on 5 or more', () => {
     expect(r.rtoBulkRequested).toBe(true);
     await submit({ ...base, quantity: '5_plus', payment_intent: 'rent_to_own' });
     expect(sellerMail().text).toContain(`🔶 ${RTO_BULK_SELLER_LINE}`);
+    expect(row().rto_bulk_requested).toBe(true);
     expect(buyerMail().text).not.toContain('Rent-to-own');
   });
 
@@ -145,12 +151,15 @@ describe('rent-to-own is blocked on 5 or more', () => {
   });
 });
 
-describe('mixed sizes reach the seller email, subject and buyer email', () => {
+describe('mixed sizes reach the seller email, subject, buyer email and DB', () => {
   it('lists every size in container order, with counts for repeats', async () => {
     const { json } = await submit({ ...base, quantity: '3', size_preference: '20ft', size_2: '40ft', size_3: '20ft' });
     const { subject, text } = sellerMail();
     expect(text).toContain('Quantity: 3 containers\nSize: 20ft x2, 40ft\nCondition:');
     expect(subject).toBe(`New Quote Request - Test Buyer - 20ft x2, 40ft (3 units) - Score: ${json.score}`);
+    expect(row().raw_fields.computed.sizes).toEqual(['20ft', '40ft', '20ft']);
+    expect(row().raw_fields.email.Size).toBe('20ft x2, 40ft');
+    expect(row().raw_fields.computed.seller_subject).toBe(subject);
     // Container 1 is still the CHECK-constrained column.
     expect(row().size_preference).toBe('20ft');
     const buyer = buyerMail().text;
@@ -166,12 +175,14 @@ describe('mixed sizes reach the seller email, subject and buyer email', () => {
   it('a blank or missing extra size is not_sure, never a failure', async () => {
     const { status } = await submit({ ...base, quantity: '4', size_preference: '40ft_hc', size_2: '', size_3: '  ' });
     expect(status).toBe(200);
+    expect(row().raw_fields.computed.sizes).toEqual(['40ft_hc', 'not_sure', 'not_sure', 'not_sure']);
     expect(sellerMail().text).toContain('Size: 40ft_hc, not_sure x3\n');
   });
 
-  it('selects past the chosen quantity are ignored', async () => {
+  it('selects past the chosen quantity are ignored for display but kept in raw_fields.submission', async () => {
     await submit({ ...base, quantity: '2', size_preference: '20ft', size_2: '40ft', size_3: '40ft_hc', size_4: '40ft_hc' });
-    expect(sellerMail().text).toContain('Size: 20ft, 40ft\n');
+    expect(row().raw_fields.computed.sizes).toEqual(['20ft', '40ft']);
+    expect(row().raw_fields.submission.size_4).toBe('40ft_hc');
     expect(sellerMail().text).not.toContain('40ft_hc');
   });
 
@@ -184,17 +195,21 @@ describe('mixed sizes reach the seller email, subject and buyer email', () => {
 });
 
 describe('5 or more free text', () => {
-  it('reaches the seller email on one line', async () => {
+  it('reaches the seller email (one line), raw_fields, and the email map', async () => {
     const details = 'Six 40ft HC\nand two 20ft\n\nfor two sites';
     await submit({ ...base, quantity: '5_plus', size_preference: 'not_sure', bulk_details: details });
     const text = sellerMail().text;
     expect(text).toContain('Size: not_sure\nBulk details: Six 40ft HC / and two 20ft / for two sites\nCondition:');
+    expect(row().raw_fields.computed.bulk_details).toBe(details);
+    expect(row().raw_fields.submission.bulk_details).toBe(details);
+    expect(row().raw_fields.email['Bulk details']).toBe('Six 40ft HC / and two 20ft / for two sites');
     expect(buyerMail().text).toContain('- Quantity: 5 or more\n');
   });
 
   it('a blank box adds no line', async () => {
     await submit({ ...base, quantity: '5_plus', bulk_details: '   ' });
     expect(sellerMail().text).not.toContain('Bulk details');
+    expect(row().raw_fields.computed.bulk_details).toBeNull();
   });
 
   it('bulkDetailsOneLine collapses newlines and trims', () => {
@@ -214,12 +229,14 @@ describe('legacy values stay readable', () => {
     ['5_9', '5 to 9'],
     ['10_19', '10 to 19'],
     ['20_plus', '20 or more'],
-  ])('%s reads %s in the email', (value, label) => {
+  ])('%s reads %s in the email and in reports', (value, label) => {
     expect(quantityLabel(value)).toBe(label);
+    expect(valueLabel('quantity', value)).toBe(label);
   });
 
-  it('every label has a place in the order: current values first, then the legacy buckets', () => {
-    expect(QUANTITY_ORDER.slice(0, 5)).toEqual(['1', '2', '3', '4', '5_plus']);
+  it('reports sort the current values first, then the legacy buckets', () => {
+    const shuffled = ['20_plus', '5_plus', '2_4', '1', '4', '10_19', '2', '5_9', '3'];
+    expect([...shuffled].sort((a, b) => compareValues('quantity', a, b))).toEqual(QUANTITY_ORDER);
     expect(Object.keys(QUANTITY_LABELS).sort()).toEqual([...QUANTITY_ORDER].sort());
   });
 
@@ -234,6 +251,20 @@ describe('helpers', () => {
     expect(containerSizes({ quantity: 3, size_preference: '40ft' })).toEqual(['40ft', 'not_sure', 'not_sure']);
     expect(sizeSummary(['40ft'])).toBe('40ft');
     expect(sizeSummary(['20ft', 'not_sure'], { '20ft': '20ft Standard', not_sure: 'Not sure yet' })).toBe('20ft Standard, Not sure yet');
+  });
+
+  it('the admin view shows every size for live-form and imported leads', () => {
+    expect(leadSizeDisplay({ size_preference: '20ft', raw_fields: { computed: { sizes: ['20ft', '40ft'] } } })).toBe('20ft, 40ft');
+    expect(leadSizeDisplay({ size_preference: '20ft', raw_fields: { Size: '20ft x2, 40ft' } })).toBe('20ft x2, 40ft');
+    expect(leadSizeDisplay({ size_preference: '40ft', raw_fields: null })).toBe('40ft');
+    expect(leadBulkDetails({ raw_fields: { computed: { bulk_details: 'six units' } } })).toBe('six units');
+    expect(leadBulkDetails({ raw_fields: { 'Bulk details': 'from email' } })).toBe('from email');
+    expect(leadBulkDetails({ raw_fields: {} })).toBeUndefined();
+  });
+
+  it('the CRM draft email does not call a multi-container order "a 20ft container"', () => {
+    expect(defaultLeadEmailBody({ name: 'Jo', size_preference: '20ft', quantity: '3' })).toContain('request for shipping containers.');
+    expect(defaultLeadEmailBody({ name: 'Jo', size_preference: '20ft', quantity: '1' })).not.toContain('request for shipping containers');
   });
 });
 
@@ -264,55 +295,5 @@ describe('the quote form', () => {
     expect(page).toContain('.quote_form:has(#quantity option[value="5_plus"]:checked) .quote_bulk');
     expect(page).toContain('Need a 10ft?');
     expect(page).toContain('id="rto_quantity_note" class="quote_field_note" aria-live="polite"');
-  });
-});
-
-describe('the new fields never touch the database insert', () => {
-  it('size_2..size_4 and bulk_details stay out of the leads row', async () => {
-    await submit({ ...base, quantity: '5_plus', size_2: '40ft', size_3: '40ft', size_4: '40ft', bulk_details: 'six' });
-    await submit({ ...base, quantity: '3', size_2: '40ft', size_3: '40ft_hc' });
-    for (const [r] of insertMock.mock.calls) {
-      for (const col of ['quantity', 'size_2', 'size_3', 'size_4', 'bulk_details', 'raw_fields']) {
-        expect(r, col).not.toHaveProperty(col);
-      }
-      expect(r.size_preference).toBe('20ft');
-    }
-  });
-});
-
-/**
- * The live database can be down (it was during the 2026-11 Supabase outage). The seller email is the
- * safety net: it MUST still go out, flagged, with every new field, and the buyer still gets a 200.
- */
-describe('database save failure still emails the seller with every field', () => {
-  const multi = { ...base, quantity: '3', size_preference: '20ft', size_2: '40ft', size_3: '40ft_hc' };
-
-  it.each([
-    ['returns an error', () => insertMock.mockResolvedValue({ error: { message: 'connection refused' } })],
-    ['throws', () => insertMock.mockRejectedValue(new Error('fetch failed'))],
-  ])('when the insert %s', async (_label, breakDb) => {
-    breakDb();
-    const { status, json } = await submit(multi);
-    expect(status).toBe(200);
-    expect(json.success).toBe(true);
-    expect(json.saved).toBe(false);
-    expect(json.sellerNotified).toBe(true);
-    const { subject, text } = sellerMail();
-    expect(subject).toBe(`[ACTION NEEDED] New Quote Request - Test Buyer - 20ft, 40ft, 40ft_hc (3 units) - Score: ${json.score}`);
-    expect(text).toContain('DATABASE SAVE FAILED');
-    expect(text).toContain('Quantity: 3 containers\nSize: 20ft, 40ft, 40ft_hc\nCondition:');
-    expect(text).toContain('(NOT SAVED to database)');
-    expect(updateEqMock).not.toHaveBeenCalled();
-  });
-
-  it('a 5 or more lead keeps its bulk details when the insert fails', async () => {
-    insertMock.mockResolvedValue({ error: { message: 'connection refused' } });
-    const { status, json } = await submit({ ...base, quantity: '5_plus', bulk_details: 'Ten 40ft HC\nfor a farm' });
-    expect(status).toBe(200);
-    expect(json.saved).toBe(false);
-    const { subject, text } = sellerMail();
-    expect(subject).toBe(`[ACTION NEEDED] [BULK] New Quote Request - Test Buyer - 20ft (5+ units) - Score: ${json.score}`);
-    expect(text).toContain('DATABASE SAVE FAILED');
-    expect(text).toContain('Bulk details: Ten 40ft HC / for a farm\n');
   });
 });

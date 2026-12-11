@@ -70,6 +70,7 @@ async function sellerText(body: object): Promise<string> {
 const BLOCK = [
   'ATTRIBUTION',
   'Source: google / organic',
+  'Campaign: None',
   'Landing Page: /blog/20ft-vs-40ft-shipping-container/',
   'Pages Visited: /blog/20ft-vs-40ft-shipping-container/, /shipping-containers-for-sale/40ft-high-cube/',
   'Calculator Result: 40ft_hc',
@@ -93,8 +94,18 @@ describe('callback seller email journey', () => {
   it('reads Unknown / Not used when the form sent no journey', async () => {
     const text = await sellerText(callback);
     expect(text).toContain(
-      'ATTRIBUTION\nSource: Unknown / Unknown\nLanding Page: Unknown\nPages Visited: Unknown\nCalculator Result: Not used\nTime on Site: Unknown\n\nNOT in the seller dashboard',
+      'ATTRIBUTION\nSource: Unknown / Unknown\nCampaign: None\nLanding Page: Unknown\nPages Visited: Unknown\nCalculator Result: Not used\nTime on Site: Unknown\n\nNOT in the seller dashboard',
     );
+  });
+
+  it('carries campaign tags, click IDs and referrer exactly like the quote email', async () => {
+    const extra = { utm_campaign: 'spring', utm_term: 'container', gclid: 'abc', referrer: 'https://www.google.com/' };
+    const cb = await sellerText({ ...callback, ...journey, ...extra });
+    sendMock.mockClear();
+    const quote = await sellerText({ ...fullQuote, ...journey, ...extra });
+    const block = (t: string) => t.slice(t.indexOf('ATTRIBUTION'), t.indexOf('\n\n', t.indexOf('ATTRIBUTION')));
+    expect(block(cb)).toContain('Campaign: spring\nTerm: container\nClick IDs: gclid=abc\nReferrer: https://www.google.com/\nLanding Page:');
+    expect(block(cb)).toBe(block(quote));
   });
 
   it('the quote email block is byte-identical to the callback one', async () => {

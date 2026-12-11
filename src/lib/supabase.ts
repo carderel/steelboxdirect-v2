@@ -27,6 +27,11 @@ export interface Lead {
   site_access: 'easy' | 'challenging' | 'not_sure';
   timeline: 'asap' | '1_3_months' | '3_6_months' | 'researching';
   buyer_notes?: string;
+  // Since 20261117030000_lead_all_fields.sql. Current form: '1' | '2' | '3' | '4' | '5_plus';
+  // legacy: '2_4' | '5_9' | '10_19' | '20_plus'. raw_fields.computed.sizes holds every container's
+  // size and raw_fields.computed.bulk_details the "5 or more" text (src/lib/quote-quantity.ts).
+  quantity?: string | null;
+  raw_fields?: Record<string, unknown> | null;
 
   // Attribution
   first_touch_source?: string;
@@ -51,7 +56,7 @@ export interface Lead {
   status_changed_at?: string;
   outcome_date?: string;
   sale_amount?: number;
-  lost_reason?: 'price' | 'timing' | 'competitor' | 'unqualified' | 'no_response' | 'other';
+  lost_reason?: 'price' | 'timing' | 'competitor' | 'unqualified' | 'no_response' | 'spam' | 'scammer' | 'other';
   seller_notes?: string;
 }
 

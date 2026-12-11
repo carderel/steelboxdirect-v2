@@ -7,6 +7,7 @@ import {
   containerSizes,
   sizeSlotCount,
   sizeSummary,
+  bulkDetailsText,
   bulkDetailsOneLine,
 } from '../../lib/quote-quantity';
 import { normalizeUsPhone, formatUsPhone, PHONE_ERROR_MESSAGE } from '../../lib/phone';
@@ -30,15 +31,14 @@ interface QuoteFormData {
   site_access: string;
   receive_method?: string;
   payment_intent?: string;
-  // Email-only pass-through, exactly like leadType, receive_method and payment_intent above.
-  // DELIBERATELY NOT in the leads insert below: the table has no quantity column, and adding an
-  // unknown column to the insert makes EVERY insert fail, which is how this project lost 104 days
-  // of leads in June. It is scored, put in the seller subject line and in the seller email body,
-  // so nothing about it depends on a schema change.
+  // Stored since migration 20261117030000_lead_all_fields.sql (quantity, payment_intent,
+  // receive_method columns). An unknown column makes EVERY insert fail, which is how this project
+  // lost 104 days of leads in June, so the insert falls back to the core columns if the new ones
+  // are rejected (insertLead below). Scored, in the seller subject line and the seller email body.
   quantity?: string;
   // Since 2026-11-19: one size per container for quantity 2..4 (container 1 stays size_preference),
-  // and free text for "5 or more". Same treatment as quantity: email only, NEVER in the leads
-  // insert (no such columns). Optional and never required: a blank extra size reads as not_sure.
+  // and free text for "5 or more". Optional and never required: blank extra size = not_sure. Kept
+  // in raw_fields (submission + computed.sizes / computed.bulk_details) and the seller email.
   size_2?: string;
   size_3?: string;
   size_4?: string;
@@ -52,16 +52,14 @@ interface QuoteFormData {
   calculator_result?: string;
   time_on_site_seconds?: number;
   referrer?: string;
-}
-
-// The buyer's journey, shared by the quote and the callback seller emails so both read the same.
-// Every field is optional: a callback from an older cached page, or a browser with storage
-// blocked, sends none of them and the block reads Unknown / Not used instead of failing.
-function attributionBlock(data: Partial<QuoteFormData>): string {
-  const pagesVisited = Array.isArray(data.pages_visited) && data.pages_visited.length
-    ? data.pages_visited.join(', ')
-    : 'Unknown';
-  return `ATTRIBUTION\nSource: ${data.first_touch_source || 'Unknown'} / ${data.first_touch_medium || 'Unknown'}\nLanding Page: ${data.landing_page || 'Unknown'}\nPages Visited: ${pagesVisited}\nCalculator Result: ${data.calculator_result || 'Not used'}\nTime on Site: ${data.time_on_site_seconds ? Math.round(data.time_on_site_seconds / 60) + ' minutes' : 'Unknown'}`;
+  // First-touch campaign tags and ad click IDs (src/lib/attribution.ts). utm_campaign has a column;
+  // the rest are kept in raw_fields. All optional: old cached forms do not send them.
+  utm_campaign?: string;
+  utm_term?: string;
+  utm_content?: string;
+  gclid?: string;
+  fbclid?: string;
+  msclkid?: string;
 }
 
 // Helper to get clients on demand
@@ -86,9 +84,44 @@ function getClients() {
   return { supabase, resend };
 }
 
+/**
+ * Insert a lead with every column. If that is rejected for any reason (most likely a database that
+ * has not had 20261117030000_lead_all_fields.sql applied, where an unknown column fails EVERY
+ * insert), retry once with the core columns only, the insert that has always worked. The extra
+ * fields are then still in the seller email. Returns true when a row was written.
+ */
+async function insertLead(
+  supabase: ReturnType<typeof getClients>['supabase'],
+  coreRow: Record<string, unknown>,
+  extraColumns: Record<string, unknown>,
+): Promise<boolean> {
+  const attempt = async (row: Record<string, unknown>): Promise<string | null> => {
+    try {
+      const { error } = await supabase.from('leads').insert(row as any);
+      return error ? error.message || String(error) : null;
+    } catch (e: any) {
+      return e?.message || String(e);
+    }
+  };
+  if (Object.keys(extraColumns).length) {
+    const fullError = await attempt({ ...coreRow, ...extraColumns });
+    if (!fullError) return true;
+    console.error('API: full lead insert failed, retrying with core columns only:', fullError);
+  }
+  const coreError = await attempt(coreRow);
+  if (coreError) {
+    console.error('API: DB insert failed (continuing to email seller):', coreError);
+    return false;
+  }
+  if (Object.keys(extraColumns).length) {
+    console.error('API: lead saved WITHOUT the extra columns (quantity, payment intent, raw_fields...); they are in the seller email only.');
+  }
+  return true;
+}
+
 // Order quantity, the strongest buying signal the form collects. A 20 unit order is a 50k to 120k
 // purchase, so it outweighs every other factor. Current form values (2026-11-19) first; the legacy
-// buckets keep their points so cached forms read the same as before.
+// buckets keep their points so cached forms and rescored old leads read the same as before.
 const QUANTITY_POINTS: Record<string, number> = {
   '1': 0,
   '2': 5,
@@ -104,7 +137,7 @@ const QUANTITY_POINTS: Record<string, number> = {
 
 // Missing means a lead submitted before the field existed, or a cached form. Treat it as one unit
 // in the label and as zero points in the score, never as blank or "undefined". Labels (current and
-// legacy) live in src/lib/quote-quantity.ts.
+// legacy) live in src/lib/quote-quantity.ts so the reports page reads the same words.
 export function quantityLabel(quantity: string | undefined): string {
   return sharedQuantityLabel(quantity);
 }
@@ -253,6 +286,101 @@ function getOptionLabel(labels: Record<string, string>, value: string | undefine
   return labels[value] || value.replace(/_/g, ' ');
 }
 
+// The seller email's "Method:" line. Anything but 'pickup' (including a missing value from an old
+// cached form) reads as delivery, so the stored receive_method follows the same rule.
+function receiveMethodLabel(data: QuoteFormData): string {
+  return data.receive_method === 'pickup' ? 'Self pick-up' : 'Tilt-bed delivery';
+}
+
+/** Click IDs the buyer arrived with, "gclid=abc, msclkid=xyz", or '' when none. */
+function clickIdsLine(data: QuoteFormData): string {
+  return (['gclid', 'fbclid', 'msclkid'] as const)
+    .filter((k) => data[k])
+    .map((k) => `${k}=${data[k]}`)
+    .join(', ');
+}
+
+/**
+ * The buyer's journey, keyed by the label the seller emails show it under. Shared by
+ * sellerEmailFields (quote email + leads.raw_fields.email) and the callback email, so both
+ * emails read the same. Term, Content, Click IDs and Referrer are present only when sent.
+ * Every input is optional: a callback from an older cached page, or a browser with storage
+ * blocked, sends none of them and the lines read Unknown / None / Not used instead of failing.
+ */
+function attributionFields(data: Partial<QuoteFormData>): Record<string, string> {
+  const a: Record<string, string> = {
+    Source: `${data.first_touch_source || 'Unknown'} / ${data.first_touch_medium || 'Unknown'}`,
+    Campaign: data.utm_campaign || 'None',
+  };
+  if (data.utm_term) a.Term = data.utm_term;
+  if (data.utm_content) a.Content = data.utm_content;
+  const clickIds = clickIdsLine(data as QuoteFormData);
+  if (clickIds) a['Click IDs'] = clickIds;
+  if (data.referrer) a.Referrer = data.referrer;
+  a['Landing Page'] = data.landing_page || 'Unknown';
+  a['Pages Visited'] = Array.isArray(data.pages_visited) && data.pages_visited.length
+    ? data.pages_visited.join(', ')
+    : 'Unknown';
+  a['Calculator Result'] = data.calculator_result || 'Not used';
+  a['Time on Site'] = data.time_on_site_seconds ? Math.round(data.time_on_site_seconds / 60) + ' minutes' : 'Unknown';
+  return a;
+}
+
+const ATTRIBUTION_LABELS = [
+  'Source', 'Campaign', 'Term', 'Content', 'Click IDs', 'Referrer',
+  'Landing Page', 'Pages Visited', 'Calculator Result', 'Time on Site',
+] as const;
+
+/** The ATTRIBUTION section of a seller email, rendered from attributionFields (or a map holding them). */
+function attributionBlock(fields: Record<string, string>): string {
+  return ['ATTRIBUTION', ...ATTRIBUTION_LABELS.filter((k) => fields[k]).map((k) => `${k}: ${fields[k]}`)].join('\n');
+}
+
+/**
+ * Every value the full-quote seller email shows, keyed by the label it is shown under (the same
+ * label -> value shape scripts/import-lead-emails.mjs stores for imported emails). The email body
+ * is rendered FROM this map and the same map goes into leads.raw_fields.email, so anything the
+ * email shows is also in the database. Optional lines (Term, Content, Click IDs, Referrer) are
+ * present only when the email shows them.
+ */
+export function sellerEmailFields(
+  data: QuoteFormData,
+  score: number,
+  distance: number | null,
+  rtoBulkRequested: boolean,
+): Record<string, string> {
+  const priority = getPriorityLabel(score, isBulkLead(data));
+  const inServiceArea = distance === null || distance <= SERVICE_RADIUS_MILES;
+  const bulkDetails = bulkDetailsOneLine(data.bulk_details);
+  const f: Record<string, string> = {
+    Name: data.name,
+    Email: data.email,
+    // Formatted (513) 555-0123; the leads.phone column keeps the number as typed.
+    Phone: formatUsPhone(data.phone) ?? data.phone,
+    Quantity: quantityLabel(data.quantity),
+    // Every container's size: "40ft" for one, "20ft, 40ft" or "20ft x2, 40ft" for a mixed order.
+    Size: sizeSummary(containerSizes(data)),
+    // The "5 or more" free text, one line so the line-based email importer reads it.
+    ...(bulkDetails ? { 'Bulk details': bulkDetails } : {}),
+    Condition: data.condition_preference,
+    Use: data.primary_use,
+    Timeline: data.timeline,
+    'Payment intent': getPaymentIntentLabel(data),
+    Location: `${data.delivery_zip}${distance ? ` (${distance}mi from Cincinnati)` : ''}`,
+    'Service Area': inServiceArea ? 'Yes' : 'OUTSIDE AREA - Review',
+    Access: data.site_access,
+    Method: receiveMethodLabel(data),
+    Notes: data.buyer_notes || 'None provided',
+    // The buyer's journey, same keys in the same order as before it was factored out.
+    ...attributionFields(data),
+  };
+  f.SCORE = `${score} - ${priority}`;
+  // Banner line, same condition as rtoBanner in sendSellerNotification.
+  if (isRentToOwn(data)) f.Banner = 'PAYMENT INTENT: RENT-TO-OWN (subject to third-party approval)';
+  else if (rtoBulkRequested) f.Banner = RTO_BULK_SELLER_LINE;
+  return f;
+}
+
 /**
  * The size part of the seller subject. One container (and every legacy bucket) reads exactly as
  * before, the bare size code. 2..4 lists every size with the unit count, "20ft, 40ft (2 units)";
@@ -268,6 +396,74 @@ export function subjectSizePart(data: QuoteFormData): string {
 /** The seller email subject. Both prefixes are independent and can stack. */
 export function sellerSubject(data: QuoteFormData, score: number, dbSaved: boolean): string {
   return `${dbSaved ? '' : '[ACTION NEEDED] '}${isBulkLead(data) ? '[BULK] ' : ''}New Quote Request - ${data.name} - ${subjectSizePart(data)} - Score: ${score}`;
+}
+
+// Text columns must accept whatever arrives: a non-string becomes its JSON text, and NUL bytes
+// (which Postgres rejects in text and jsonb) are stripped. Empty means null.
+function asText(v: unknown): string | null {
+  if (v === undefined || v === null || v === '') return null;
+  const t = typeof v === 'string' ? v : JSON.stringify(v);
+  return t.replace(/\u0000/g, '') || null;
+}
+
+// Deep copy with every NUL stripped from strings, so jsonb never rejects the payload.
+function jsonSafe(v: unknown): unknown {
+  if (typeof v === 'string') return v.replace(/\u0000/g, '');
+  if (Array.isArray(v)) return v.map(jsonSafe);
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/\u0000/g, ''), jsonSafe(x)]));
+  }
+  return v;
+}
+
+/**
+ * The columns added by 20261117030000_lead_all_fields.sql, for a full-quote lead. `submitted` is the
+ * body exactly as parsed (before the rent-to-own quantity rule rewrites payment_intent); `data` is
+ * what the email and scoring used. Stored values follow the email: a missing quantity is '1', a
+ * missing payment intent 'not_sure', anything but pickup 'delivery'; the untouched originals stay
+ * in raw_fields.submission.
+ */
+export function leadExtraColumns(
+  submitted: unknown,
+  data: QuoteFormData,
+  score: number,
+  distance: number | null,
+  rtoBulkRequested: boolean,
+): Record<string, unknown> {
+  const bulk = isBulkLead(data);
+  const priorityLabel = getPriorityLabel(score, bulk);
+  const inServiceArea = distance === null || distance <= SERVICE_RADIUS_MILES;
+  return {
+    quantity: asText(data.quantity) ?? '1',
+    payment_intent: asText(data.payment_intent) ?? 'not_sure',
+    receive_method: data.receive_method === 'pickup' ? 'pickup' : 'delivery',
+    rto_bulk_requested: rtoBulkRequested,
+    utm_campaign: asText(data.utm_campaign),
+    priority_label: priorityLabel,
+    raw_fields: jsonSafe({
+      origin: 'live_form',
+      submission: submitted,
+      computed: {
+        lead_score: score,
+        priority_label: priorityLabel,
+        bulk,
+        notes_suggest_bulk: notesSuggestBulk(typeof data.buyer_notes === 'string' ? data.buyer_notes : undefined),
+        rto_bulk_requested: rtoBulkRequested,
+        payment_intent_effective: data.payment_intent ?? null,
+        // One size per container (blank extra = not_sure) and the "5 or more" free text.
+        sizes: containerSizes(data),
+        bulk_details: bulkDetailsText(data.bulk_details) ?? null,
+        in_service_area: inServiceArea,
+        distance_miles: distance,
+        service_radius_miles: SERVICE_RADIUS_MILES,
+        time_on_site_seconds: data.time_on_site_seconds ?? null,
+        seller_subject: sellerSubject(data, score, true),
+        received_at: new Date().toISOString(),
+      },
+      email: sellerEmailFields(data, score, distance, rtoBulkRequested),
+    }),
+    import_source: null,
+  };
 }
 
 async function sendBuyerConfirmation(data: QuoteFormData): Promise<string | null> {
@@ -332,13 +528,6 @@ async function sendSellerNotification(
 ): Promise<boolean> {
   try {
     const { resend } = getClients();
-    const bulk = isBulkLead(data);
-    // Every container's size ("40ft" for one, "20ft x2, 40ft" for a mixed order) and the
-    // "5 or more" free text on one line.
-    const sizeLine = sizeSummary(containerSizes(data));
-    const bulkDetails = bulkDetailsOneLine(data.bulk_details);
-    const priority = getPriorityLabel(score, bulk);
-    const inServiceArea = distance === null || distance <= SERVICE_RADIUS_MILES;
     // Annotated because import.meta.env is typed any here, so without it the string flowing out of
     // this line is any too, and the callback parameter three lines down became an implicit any that
     // failed npx tsc --noEmit. The daily price harvest gates on a clean type check, so a tolerated
@@ -360,7 +549,7 @@ async function sendSellerNotification(
         from: 'Steel Box Direct <noreply@steelboxdirect.com>',
         to: sellerRecipients,
         subject: `CALLBACK REQUESTED - ${data.name} - ${phone}${data.size_preference ? ' - ' + data.size_preference : ''}`,
-        text: `${phone} Wants a phone call. Answers 9am-9pm ET daily was promised.\n\nName: ${data.name}\nEmail: ${data.email}${data.size_preference ? `\nSize: ${data.size_preference}` : ''}\n\n${attributionBlock(data)}\n\nNOT in the seller dashboard (callback leads are email-only by design).\nLead ID: ${leadId}\n`,
+        text: `${phone} Wants a phone call. Answers 9am-9pm ET daily was promised.\n\nName: ${data.name}\nEmail: ${data.email}${data.size_preference ? `\nSize: ${data.size_preference}` : ''}\n\n${attributionBlock(attributionFields(data))}\n\nNOT in the seller dashboard (callback leads are email-only by design).\nLead ID: ${leadId}\n`,
       });
       if (error) {
         console.error('Seller notification error:', error);
@@ -372,11 +561,9 @@ async function sendSellerNotification(
     const dbWarning = dbSaved
       ? ''
       : '\n⚠️ DATABASE SAVE FAILED: this lead is NOT in the seller dashboard. Capture these details manually and follow up directly.\n';
-    const rtoBanner = isRentToOwn(data)
-      ? '\n🔶 PAYMENT INTENT: RENT-TO-OWN (subject to third-party approval)\n'
-      : rtoBulkRequested
-        ? `\n🔶 ${RTO_BULK_SELLER_LINE}\n`
-        : '';
+    // One map feeds both this body and leads.raw_fields.email (sellerEmailFields above).
+    const f = sellerEmailFields(data, score, distance, rtoBulkRequested);
+    const rtoBanner = f.Banner ? `\n🔶 ${f.Banner}\n` : '';
 
     const { error } = await resend.emails.send({
       from: 'Steel Box Direct <noreply@steelboxdirect.com>',
@@ -384,7 +571,7 @@ async function sendSellerNotification(
       // Both prefixes are independent and can stack: [ACTION NEEDED] means the DB save failed,
       // [BULK] means the order is multi unit. Doug triages from the subject without opening it.
       subject: sellerSubject(data, score, dbSaved),
-      text: `NEW QUOTE REQUEST\n${dbWarning}${rtoBanner}\nLEAD DETAILS\nName: ${data.name}\nEmail: ${data.email}\nPhone: ${phone}\n\nDECISIONS\nQuantity: ${quantityLabel(data.quantity)}\nSize: ${sizeLine}${bulkDetails ? `\nBulk details: ${bulkDetails}` : ''}\nCondition: ${data.condition_preference}\nUse: ${data.primary_use}\nTimeline: ${data.timeline}\nPayment intent: ${getPaymentIntentLabel(data)}\n\nDELIVERY\nLocation: ${data.delivery_zip}${distance ? ` (${distance}mi from Cincinnati)` : ''}\nService Area: ${inServiceArea ? 'Yes' : 'OUTSIDE AREA - Review'}\nAccess: ${data.site_access}\nMethod: ${data.receive_method === 'pickup' ? 'Self pick-up' : 'Tilt-bed delivery'}\n\nNOTES\n${data.buyer_notes || 'None provided'}\n\n${attributionBlock(data)}\n\nSCORE: ${score} - ${priority}\n\nLead ID: ${leadId}${dbSaved ? '' : ' (NOT SAVED to database)'}\n`,
+      text: `NEW QUOTE REQUEST\n${dbWarning}${rtoBanner}\nLEAD DETAILS\nName: ${f.Name}\nEmail: ${f.Email}\nPhone: ${f.Phone}\n\nDECISIONS\nQuantity: ${f.Quantity}\nSize: ${f.Size}${f['Bulk details'] ? `\nBulk details: ${f['Bulk details']}` : ''}\nCondition: ${f.Condition}\nUse: ${f.Use}\nTimeline: ${f.Timeline}\nPayment intent: ${f['Payment intent']}\n\nDELIVERY\nLocation: ${f.Location}\nService Area: ${f['Service Area']}\nAccess: ${f.Access}\nMethod: ${f.Method}\n\nNOTES\n${f.Notes}\n\n${attributionBlock(f)}\n\nSCORE: ${f.SCORE}\n\nLead ID: ${leadId}${dbSaved ? '' : ' (NOT SAVED to database)'}\n`,
     });
     if (error) {
       console.error('Seller notification error:', error);
@@ -411,6 +598,9 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'Empty request body' }), { status: 400 });
     }
     data = JSON.parse(bodyText);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return new Response(JSON.stringify({ error: 'Invalid request body', details: 'expected a JSON object' }), { status: 400 });
+    }
     // no PII in logs (HS-DATA-001)
     console.log(data.leadType === 'callback' ? 'API: callback lead received' : 'API: Processing lead submission');
   } catch (err: any) {
@@ -442,6 +632,10 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: PHONE_ERROR_MESSAGE }), { status: 400 });
     }
 
+    // The validated body exactly as received, before the rule below rewrites payment_intent;
+    // it goes into raw_fields.submission so nothing the buyer sent is ever lost.
+    const submitted = { ...data };
+
     // Over-cap rent-to-own requests are recorded as not_sure and flagged, never rejected.
     let rtoBulkRequested = false;
     if (!isCallback) ({ data, rtoBulkRequested } = applyRtoQuantityRule(data));
@@ -463,36 +657,37 @@ export const POST: APIRoute = async ({ request }) => {
     const leadId: string = crypto.randomUUID();
     let dbSaved = false;
     if (!isCallback) try {
-      const { error: dbError } = await supabase
-        .from('leads')
-        .insert({
-          id: leadId,
-          name: data.name,
-          email: data.email,
-          phone: data.phone,
-          size_preference: data.size_preference,
-          condition_preference: data.condition_preference,
-          primary_use: data.primary_use,
-          delivery_zip: data.delivery_zip,
-          site_access: data.site_access,
-          timeline: data.timeline,
-          buyer_notes: data.buyer_notes || null,
-          first_touch_source: data.first_touch_source || null,
-          first_touch_medium: data.first_touch_medium || null,
-          landing_page: data.landing_page || null,
-          pages_visited: data.pages_visited || [],
-          calculator_result: data.calculator_result || null,
-          time_on_site_seconds: data.time_on_site_seconds || null,
-          referrer: data.referrer || null,
-          lead_score: leadScore,
-          in_service_area: inServiceArea,
-          distance_miles: distance,
-        });
-      if (dbError) {
-        console.error('API: DB insert failed (continuing to email seller):', dbError.message);
-      } else {
-        dbSaved = true;
+      const coreRow = {
+        id: leadId,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        size_preference: data.size_preference,
+        condition_preference: data.condition_preference,
+        primary_use: data.primary_use,
+        delivery_zip: data.delivery_zip,
+        site_access: data.site_access,
+        timeline: data.timeline,
+        buyer_notes: data.buyer_notes || null,
+        first_touch_source: data.first_touch_source || null,
+        first_touch_medium: data.first_touch_medium || null,
+        landing_page: data.landing_page || null,
+        pages_visited: data.pages_visited || [],
+        calculator_result: data.calculator_result || null,
+        time_on_site_seconds: data.time_on_site_seconds || null,
+        referrer: data.referrer || null,
+        lead_score: leadScore,
+        in_service_area: inServiceArea,
+        distance_miles: distance,
+      };
+      let extraColumns: Record<string, unknown> = {};
+      try {
+        extraColumns = leadExtraColumns(submitted, data, leadScore, distance, rtoBulkRequested);
+      } catch (e: any) {
+        console.error('API: could not build the extra lead columns (saving core columns):', e?.message || e);
       }
+      // jsonSafe strips NUL bytes, which Postgres rejects in any text column.
+      dbSaved = await insertLead(supabase, jsonSafe(coreRow) as Record<string, unknown>, extraColumns);
     } catch (e: any) {
       console.error('API: DB insert threw (continuing to email seller):', e?.message || e);
     }

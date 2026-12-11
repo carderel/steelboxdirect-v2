@@ -11,6 +11,14 @@ export interface AttributionData {
   firstTouch: {
     source: string | null;
     medium: string | null;
+    // Added 2026-11-17 (owner rule: save every lead field). Optional because records written by the
+    // older script in a visitor's localStorage do not have them; they read as null.
+    campaign?: string | null;
+    term?: string | null;
+    content?: string | null;
+    gclid?: string | null;
+    fbclid?: string | null;
+    msclkid?: string | null;
     landingPage: string;
     timestamp: string;
     referrer: string | null;
@@ -32,6 +40,31 @@ function getUtmParams(): { source: string | null; medium: string | null } {
   return {
     source: params.get('utm_source'),
     medium: params.get('utm_medium'),
+  };
+}
+
+/**
+ * The rest of the first-touch URL tags: utm_campaign / utm_term / utm_content and the ad click IDs
+ * (Google gclid, Meta fbclid, Microsoft msclkid). Captured on the first page of a visit alongside
+ * source/medium, independently of them, so a click ID still lands when the ad has no UTM tags.
+ */
+export function getCampaignParams(search: string): {
+  campaign: string | null;
+  term: string | null;
+  content: string | null;
+  gclid: string | null;
+  fbclid: string | null;
+  msclkid: string | null;
+} {
+  const params = new URLSearchParams(search);
+  const get = (k: string) => params.get(k) || null;
+  return {
+    campaign: get('utm_campaign'),
+    term: get('utm_term'),
+    content: get('utm_content'),
+    gclid: get('gclid'),
+    fbclid: get('fbclid'),
+    msclkid: get('msclkid'),
   };
 }
 
@@ -96,6 +129,7 @@ export function initAttribution(): void {
       firstTouch: {
         source,
         medium,
+        ...getCampaignParams(window.location.search),
         landingPage: window.location.pathname,
         timestamp: new Date().toISOString(),
         referrer,
@@ -169,6 +203,12 @@ export function formatForSubmission(): {
   calculator_result: string | null;
   time_on_site_seconds: number;
   referrer: string | null;
+  utm_campaign: string | null;
+  utm_term: string | null;
+  utm_content: string | null;
+  gclid: string | null;
+  fbclid: string | null;
+  msclkid: string | null;
 } {
   const data = getAttributionData();
 
@@ -181,12 +221,25 @@ export function formatForSubmission(): {
       calculator_result: null,
       time_on_site_seconds: 0,
       referrer: null,
+      utm_campaign: null,
+      utm_term: null,
+      utm_content: null,
+      gclid: null,
+      fbclid: null,
+      msclkid: null,
     };
   }
 
+  const ft = data.firstTouch;
   return {
     first_touch_source: data.firstTouch.source,
     first_touch_medium: data.firstTouch.medium,
+    utm_campaign: ft.campaign ?? null,
+    utm_term: ft.term ?? null,
+    utm_content: ft.content ?? null,
+    gclid: ft.gclid ?? null,
+    fbclid: ft.fbclid ?? null,
+    msclkid: ft.msclkid ?? null,
     landing_page: data.firstTouch.landingPage,
     pages_visited: data.session.pagesVisited,
     calculator_result: data.session.calculatorResult,

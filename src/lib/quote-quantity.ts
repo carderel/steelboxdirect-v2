@@ -10,7 +10,8 @@
  * The old buckets ('2_4', '5_9', '10_19', '20_plus') are no longer offered but MUST stay readable:
  * stored leads, cached forms and imported seller emails still carry them. New values sort first.
  *
- * Pure module (no server imports) so the quote endpoint and any later reader can share it. Keep in sync with the <option> values in src/pages/quote/index.astro and
+ * Pure module (no server imports) so the quote endpoint, the reports page and the admin dashboard
+ * can all read it. Keep in sync with the <option> values in src/pages/quote/index.astro and
  * QUANTITY_BUCKET_MIN in src/lib/rto-eligibility.ts.
  */
 
@@ -44,7 +45,7 @@ export function sizeSlotCount(quantity: unknown): number {
  * One size per container, in form order. Container 1 is size_preference as sent. Extra selects are
  * not required (CSS show/hide cannot toggle `required`), so a blank or missing extra size is
  * 'not_sure'. Selects beyond the chosen quantity are ignored here (a buyer who picked 3, then went
- * back to 2, still submits size_3).
+ * back to 2, still submits size_3); they stay in raw_fields.submission.
  */
 export function containerSizes(data: { quantity?: unknown; size_preference?: unknown } & Partial<Record<ExtraSizeField, unknown>>): string[] {
   const first = data.size_preference === undefined || data.size_preference === null ? '' : String(data.size_preference);
@@ -92,4 +93,23 @@ export function quantityLabel(quantity: unknown): string {
   if (quantity === undefined || quantity === null || quantity === '') return QUANTITY_LABELS['1'];
   const q = String(quantity);
   return QUANTITY_LABELS[q] || q.replace(/_/g, ' ');
+}
+
+/**
+ * What the admin dashboard shows as a lead's size. Live-form leads since 2026-11-19 carry
+ * raw_fields.computed.sizes; imported seller emails carry the shown "Size" line in raw_fields;
+ * everything else falls back to the size_preference column.
+ */
+export function leadSizeDisplay(lead: { size_preference?: string | null; raw_fields?: unknown }): string {
+  const raw = lead.raw_fields as Record<string, any> | null | undefined;
+  const sizes = raw?.computed?.sizes;
+  if (Array.isArray(sizes) && sizes.length > 1 && sizes.every((s) => typeof s === 'string')) return sizeSummary(sizes);
+  if (raw && typeof raw.Size === 'string' && raw.Size.includes(',')) return raw.Size;
+  return lead.size_preference || '';
+}
+
+/** The 5-or-more free text of a stored lead (live form or imported email), if any. */
+export function leadBulkDetails(lead: { raw_fields?: unknown }): string | undefined {
+  const raw = lead.raw_fields as Record<string, any> | null | undefined;
+  return bulkDetailsText(raw?.computed?.bulk_details) ?? bulkDetailsText(raw?.['Bulk details']);
 }
