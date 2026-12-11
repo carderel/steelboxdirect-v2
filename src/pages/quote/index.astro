@@ -182,6 +182,14 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
               </div>
             </div>
 
+            <!-- Honeypot (F3): people never see or fill this; form-filling bots do, and the API
+                 then answers success without saving or sending anything. Off-screen, not
+                 display:none, so bots that skip hidden inputs still find it. -->
+            <div class="quote_hp" aria-hidden="true">
+              <label for="company_website">Company website</label>
+              <input type="text" id="company_website" name="company_website" tabindex="-1" autocomplete="off" />
+            </div>
+
             <div class="form-submit quote_submit">
               <button type="submit" class="btn quote_submit_btn">Request My Quote <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>
               <p class="m" style="margin-top: 20px; opacity: .5; text-align: center;">Response within 4 business hours · No obligation</p>
@@ -470,6 +478,8 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
       opacity: .7;
       margin: 0;
     }
+
+    .quote_hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 
     .success-message {
       background: white;

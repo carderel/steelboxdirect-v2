@@ -45,6 +45,7 @@ const ids = {
   success: `${id}-success`,
   invalid: `${id}-invalid`,
   error: `${id}-error`,
+  hp: `${id}-company-website`,
 };
 ---
 
@@ -68,6 +69,11 @@ const ids = {
           <span>Email</span>
           <input type="email" name="cb_email" autocomplete="email" required />
         </label>
+        <!-- Honeypot (F3): off-screen, never filled by people. Prefixed id, so several blocks per page stay unique. -->
+        <div class="cb-hp" aria-hidden="true">
+          <label for={ids.hp}>Company website</label>
+          <input type="text" id={ids.hp} name="cb_company_website" tabindex="-1" autocomplete="off" />
+        </div>
         <button type="submit" class="btn cb-btn">Have Doug call me <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>
       </form>
       <div id={ids.success} class="cb-success" data-cb-success hidden>Got it. Expect a call between 9am and 9pm Eastern.</div>
@@ -117,14 +123,17 @@ const ids = {
         phone: fd.get('cb_phone'),
         email: fd.get('cb_email'),
         size_preference: form.dataset.size || undefined,
+        // Honeypot: empty for people. The API strips it and never stores it.
+        company_website: fd.get('cb_company_website') || '',
       };
       try {
         const res = await fetch('/api/submit-quote', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
-        if (res.status === 400) {
-          // The server's own message (e.g. a phone Doug cannot dial). Let the buyer fix it and resend.
+        if (res.status === 400 || res.status === 429) {
+          // The server's own message (e.g. a phone Doug cannot dial, or the rate limit, which
+          // names the phone number). Let the buyer fix it and resend.
           const bad = await res.json().catch(function () { return {}; });
           if (typeof bad.error === 'string') {
             btn.disabled = false; btn.textContent = btnLabel;
@@ -168,6 +177,7 @@ const ids = {
   .door-call { box-shadow: 8px 8px 0 var(--yellow); }
   .door-title { font-family: var(--narrow); font-size: 24px; text-transform: uppercase; margin-bottom: 20px; }
   .cb-field { display: block; margin-bottom: 16px; }
+  .cb-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
   .cb-field span { display: block; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .55; margin-bottom: 6px; }
   .cb-field input { width: 100%; border: 2px solid var(--ink); background: var(--cream); padding: 12px 14px; font-family: var(--sans, inherit); font-size: 16px; color: var(--ink); }
   .cb-hint { display: block; font-size: 13px; line-height: 1.4; opacity: .7; margin-top: 6px; }

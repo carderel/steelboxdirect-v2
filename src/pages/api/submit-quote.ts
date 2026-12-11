@@ -11,6 +11,7 @@ import {
   bulkDetailsOneLine,
 } from '../../lib/quote-quantity';
 import { normalizeUsPhone, formatUsPhone, PHONE_ERROR_MESSAGE } from '../../lib/phone';
+import { PHONE_DISPLAY } from '../../data/contact';
 
 // Service area config
 const CINCINNATI_LAT = 39.1031;
@@ -676,11 +677,67 @@ async function sendSellerNotification(
   }
 }
 
+// Abuse controls (F3, 2026-12-11; no paid service).
+//
+// Rate limit: in memory, per Worker instance, keyed on CF-Connecting-IP (set by Cloudflare's edge,
+// which overwrites any client-sent copy). Cloudflare spreads requests over many instances, so this
+// is best effort only; the WAF rate-limiting rule on POST /api/submit-quote is the real control.
+// Every request counts, including 400s, so a buyer fixing a typo has 5 retries to spare. With no
+// CF-Connecting-IP (local dev, tests) there is no key and no limit.
+export const RATE_LIMIT_MAX = 6;
+export const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_KEYS = 5000;
+export const RATE_LIMIT_MESSAGE = `Too many requests from this connection. Please call ${PHONE_DISPLAY} or try again in a few minutes.`;
+const recentRequests = new Map<string, number[]>();
+
+/** Records this request and says whether it is over the limit. Rejected requests are not recorded. */
+function overRateLimit(ip: string, now = Date.now()): boolean {
+  const hits = (recentRequests.get(ip) ?? []).filter((t) => t > now - RATE_LIMIT_WINDOW_MS);
+  if (hits.length >= RATE_LIMIT_MAX) {
+    recentRequests.set(ip, hits);
+    return true;
+  }
+  hits.push(now);
+  // Re-insert so Map order is least recently seen first, then cap memory by dropping the oldest.
+  recentRequests.delete(ip);
+  recentRequests.set(ip, hits);
+  if (recentRequests.size > RATE_LIMIT_MAX_KEYS) {
+    const oldest = recentRequests.keys().next().value;
+    if (oldest !== undefined) recentRequests.delete(oldest);
+  }
+  return false;
+}
+
+export function resetRateLimitForTests(): void {
+  recentRequests.clear();
+}
+
+// Honeypot: a hidden field ("company_website") on the quote form and every CallbackForm. People
+// never see it; form-filling bots do. Anything in it gets a normal-looking success and nothing else.
+const HONEYPOT_FIELD = 'company_website';
+
+/** Removes the honeypot from the body (so it never reaches raw_fields) and says whether it was filled. */
+function takeHoneypot(body: Record<string, unknown>): boolean {
+  const v = body[HONEYPOT_FIELD];
+  delete body[HONEYPOT_FIELD];
+  if (v === undefined || v === null) return false;
+  return (typeof v === 'string' ? v : JSON.stringify(v)).trim() !== '';
+}
+
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request, locals }) => {
   console.log('API: POST request received');
-  
+
+  const clientIp = request.headers.get('CF-Connecting-IP');
+  if (clientIp && overRateLimit(clientIp)) {
+    console.warn('API: rate limited');
+    return new Response(JSON.stringify({ error: RATE_LIMIT_MESSAGE }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', 'Retry-After': String(RATE_LIMIT_WINDOW_MS / 1000) },
+    });
+  }
+
   let data: QuoteFormData;
   try {
     // Try to get the body. In some environments, it might be safer to clone or read as text first.
@@ -692,6 +749,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
     data = JSON.parse(bodyText);
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return new Response(JSON.stringify({ error: 'Invalid request body', details: 'expected a JSON object' }), { status: 400 });
+    }
+    // Stripped from every body, filled or not, before anything reads or stores it.
+    if (takeHoneypot(data as unknown as Record<string, unknown>)) {
+      console.warn('API: honeypot filled; answered success, nothing saved or sent');
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
     }
     // no PII in logs (HS-DATA-001)
     console.log(data.leadType === 'callback' ? 'API: callback lead received' : 'API: Processing lead submission');
