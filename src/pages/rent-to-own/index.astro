@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CallbackForm from '../../components/CallbackForm.astro';
 import { winterNoticeSuffix } from '../../data/seasonalNotices';
 import { Image } from 'astro:assets';
 import { responsiveImage } from '../../lib/images/responsiveImages.mjs';
@@ -354,14 +355,20 @@ const faqs: { q: string; a: string; html?: string }[] = [
     </div>
   </section>
 
-  <!-- 7. CTA -->
-  <section class="rto-cta">
+  <!-- 7. CTA. The two-door block since audit item 7b (2026-12-09): the same heading, body and
+       /quote/?pay=rto link (door 2), plus the three-field callback (door 1). -->
+  <section class="rto-cta" id="talk-to-doug">
     <div class="wrap rto-cta-inner">
       <p class="m rto-cta-kicker">Start the process</p>
-      <h2>Get your quote and pick rent-to-own when you do.</h2>
-      <p class="rto-cta-body">Tell us your size and delivery zip and choose the rent-to-own option on the form. We'll get you an all-in delivered number, then point you to the application.</p>
+      <CallbackForm
+        id="rto-cb"
+        heading="Get your quote and pick rent-to-own when you do."
+        intro="Tell us your size and delivery zip and choose the rent-to-own option on the form. We'll get you an all-in delivered number, then point you to the application."
+        quoteHref="/quote/?pay=rto"
+        quoteLabel="Start My Rent-to-Own Quote"
+      />
       <div class="rto-cta-btns">
-        <a href="/quote/?pay=rto" class="btn rto-btn-yellow">Start My Rent-to-Own Quote →</a>
+        <a href="/price/" class="btn-ghost rto-ghost">Check your price by ZIP</a>
         <a href="/shipping-containers-for-sale/" class="btn-ghost rto-ghost">Browse containers first</a>
       </div>
     </div>
@@ -510,15 +517,10 @@ const faqs: { q: string; a: string; html?: string }[] = [
 
     /* ---- CTA ---- */
     .rto-cta { padding: 72px 0; background: var(--ink); color: var(--cream); }
-    .rto-cta-inner { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; max-width: 720px; }
+    .rto-cta-inner { display: flex; flex-direction: column; align-items: stretch; gap: 22px; }
+    .rto-cta-btns { align-self: flex-start; }
     .rto-cta-kicker { color: var(--yellow); margin: 0; }
-    .rto-cta h2 {
-      font-family: var(--narrow); font-weight: 700; text-transform: uppercase;
-      font-size: clamp(28px, 4vw, 46px); line-height: 1.05; margin: 0;
-    }
-    .rto-cta-body { font-size: 17px; line-height: 1.55; opacity: .75; margin: 0; }
     .rto-cta-btns { display: flex; gap: 16px; flex-wrap: wrap; }
-    .rto-btn-yellow { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
     .rto-ghost { color: var(--cream); }
 
     /* ---- PHOTOS (additive figures, fixed ratio for zero CLS) ---- */

@@ -1,0 +1,100 @@
+/**
+ * CALLBACK FORM ROLLOUT (audit item 7b, 2026-12-09). CallbackForm left the product template for the
+ * conex, rent to own, home state and city pages. Three things must stay true:
+ *   1. The browser still sends exactly the fields submit-quote.ts reads for a callback.
+ *   2. A callback from a page with no size is accepted, and the seller email simply has no Size line.
+ *   3. Ids are per instance and the script binds per block, so two blocks on one page cannot collide.
+ * submit-quote.ts itself is out of scope for this release and is not edited.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const sendMock = vi.fn();
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: () => ({
+    from: () => ({
+      insert: vi.fn().mockResolvedValue({ error: null }),
+      update: () => ({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+    }),
+  }),
+}));
+
+vi.mock('resend', () => ({
+  Resend: class {
+    emails = { send: sendMock };
+  },
+}));
+
+process.env.SUPABASE_URL = 'https://example.supabase.co';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
+process.env.RESEND_API_KEY = 'test-resend';
+process.env.SELLER_EMAIL = 'doug@example.com';
+
+const { POST } = await import('../pages/api/submit-quote');
+
+const ROOT = join(import.meta.dirname, '..', '..');
+const FORM_SRC = readFileSync(join(ROOT, 'src', 'components', 'CallbackForm.astro'), 'utf8');
+
+beforeEach(() => {
+  sendMock.mockReset().mockResolvedValue({ data: { id: 'email-1' }, error: null });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+describe('CallbackForm payload matches the callback API', () => {
+  it('sends leadType callback with name, phone, email and size_preference keys', () => {
+    for (const key of ["leadType: 'callback'", 'name:', 'phone:', 'email:', 'size_preference:']) {
+      expect(FORM_SRC).toContain(key);
+    }
+    expect(FORM_SRC).toContain("fetch('/api/submit-quote'");
+  });
+
+  it('accepts a callback with no size and leaves the Size line out of the seller email', async () => {
+    // What the browser sends from a page with no size: size_preference undefined is dropped by
+    // JSON.stringify, so the key is simply absent.
+    const body = JSON.stringify({ leadType: 'callback', name: 'Caller', email: 'caller@example.com', phone: '5135550101', size_preference: undefined });
+    expect(body).not.toContain('size_preference');
+    const res = await POST({ request: new Request('http://localhost/api/submit-quote', { method: 'POST', body }) } as any);
+    expect(res.status).toBe(200);
+    const seller = sendMock.mock.calls.find(([m]) => Array.isArray(m.to) && m.to.includes('doug@example.com'))?.[0];
+    expect(seller).toBeTruthy();
+    expect(seller.text).not.toContain('Size:');
+  });
+});
+
+describe('CallbackForm is safe to render more than once', () => {
+  it('builds every id from the id prop', () => {
+    expect(FORM_SRC).not.toMatch(/\sid="cb-/);
+    expect(FORM_SRC).toMatch(/id=\{ids\.form\}/);
+  });
+
+  it('binds each block through its own root, never document.getElementById', () => {
+    expect(FORM_SRC).not.toContain('getElementById(');
+    expect(FORM_SRC).toContain("querySelectorAll<HTMLElement>('[data-cb-root]')");
+  });
+
+  it('keeps the product page ids exactly as before (default id "cb")', () => {
+    expect(FORM_SRC).toMatch(/id = 'cb'/);
+    expect(FORM_SRC).toContain('form: `${id}-form`');
+  });
+});
+
+describe('pages that render CallbackForm give each block its own id', () => {
+  const pages = [
+    'src/pages/conex-boxes-for-sale/index.astro',
+    'src/pages/rent-to-own/index.astro',
+    'src/pages/locations/[state]/index.astro',
+    'src/pages/locations/[state]/[citySlug].astro',
+  ];
+  for (const rel of pages) {
+    it(rel, () => {
+      const src = readFileSync(join(ROOT, rel), 'utf8');
+      const uses = src.match(/<CallbackForm[\s\S]*?\/>/g) ?? [];
+      expect(uses.length).toBeGreaterThan(0);
+      for (const use of uses) expect(use).toMatch(/\sid="[a-z-]+"/);
+    });
+  }
+});

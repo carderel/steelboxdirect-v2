@@ -3,6 +3,7 @@ export const prerender = true;
 
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import CallbackForm from '../../../components/CallbackForm.astro';
 import { cities, type City } from '../../../data/cities';
 import { permitStates } from '../../../data/permitCounties';
 import { postsLinkingTo } from '../../../lib/postsLinkingTo';
@@ -142,6 +143,12 @@ const framingLabel =
       ? `How ${entry.state} is fulfilled`
       : `How ${entry.state} is fulfilled, city by city`;
 
+// HOME STATES (Ohio, Indiana, Kentucky, West Virginia): any state with a home region city. /price/
+// prices every ZIP in exactly these four, so only they get the /price/ link, and they get the
+// callback block (audit items 5a and 7b, 2026-12-09). Neither prints a figure; the no-price rule
+// above still holds.
+const isHomeState = homeCities.length > 0;
+
 const regionTag =
   mix === 'home' ? 'Home region delivery' : mix === 'depot' ? 'Depot network delivery' : 'Home region and depot network';
 
@@ -276,10 +283,19 @@ const description =
     </section>
   )}
 
+  {isHomeState && (
+    <section class="ls-action" id="talk-to-doug">
+      <div class="wrap">
+        <CallbackForm id="ls-cb" heading={`Get Your Price in ${entry.state}`} />
+      </div>
+    </section>
+  )}
+
   <section class="ls-next">
     <div class="wrap">
       <p class="ls_next_label">Where to go next</p>
       <div class="ls-next-links">
+        {isHomeState && <a href="/price/">Check your price by ZIP</a>}
         <a href="/cost/">What a container costs</a>
         {permitEntry && <a href={permitEntry.path}>Permits in {entry.state}</a>}
         <a href="/delivery/">How delivery works</a>
@@ -332,6 +348,8 @@ const description =
     .ls_reads_list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; max-width: 860px; }
     .ls_reads_list a { font-family: var(--narrow); font-weight: 600; font-size: 18px; border-bottom: 2px solid var(--yellow); }
     .ls_reads_list a:hover { background: var(--yellow); }
+
+    .ls-action { padding: 64px 0 72px; background: var(--cream); border-top: 2.5px solid var(--ink); }
 
     .ls-next { padding: 48px 0; background: var(--ink); border-top: 2px solid rgba(255,255,255,.08); }
     .ls_next_label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--yellow); margin-bottom: 16px; }

@@ -9,6 +9,7 @@ import { centroidBySlug } from '../../../data/geoCentroids';
 import { geoPricing, geoSkuKeys, type GeoSkuKey } from '../../../data/geoPricing';
 import { pricing, formatPrice, effectiveSinceLabel } from '../../../data/pricing';
 import RtoDownPaymentCta from '../../../components/RtoDownPaymentCta.astro';
+import CallbackForm from '../../../components/CallbackForm.astro';
 import { countiesForCity } from '../../../data/permitCounties';
 import { serviceState } from '../../../lib/pricing/zipPrice';
 import { postsLinkingTo } from '../../../lib/postsLinkingTo';
@@ -562,16 +563,17 @@ const cityPrice = showPrice
     </section>
   )}
 
-  <section class="cta-section">
+  <!-- THE ASK. The closing CTA box became the two-door block (audit item 7b, 2026-12-09). Same
+       city headline and body from cities.ts, same /quote/ link as door 2, plus the three-field
+       callback as door 1. -->
+  <section class="cta-section local_cta" id="talk-to-doug">
     <div class="wrap">
-      <div class="cta-box local_cta_box">
-        <h2 class="local_cta_headline">{c.cta.headline}</h2>
-        <p class="local_cta_body">{c.cta.body}</p>
-        <a href="/quote/" class="btn local_cta_btn">
-          Get My Local Quote
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-        </a>
-      </div>
+      <CallbackForm
+        id="local-cb"
+        heading={c.cta.headline}
+        intro={c.cta.body}
+        quoteLabel="Get My Local Quote"
+      />
     </div>
   </section>
 
@@ -690,10 +692,7 @@ const cityPrice = showPrice
   .stat .v { display: block; font-family: var(--narrow); font-size: 44px; font-weight: 700; color: var(--yellow); line-height: 1; }
   .stat .l { font-family: var(--mono); font-size: 10px; text-transform: uppercase; opacity: .6; letter-spacing: .1em; margin-top: 4px; display: block; }
 
-  .cta-section { padding: 64px 0 80px; background: var(--cream); }
-  .cta-box { background: var(--ink); color: var(--cream); padding: 64px; text-align: center; border: 2.5px solid var(--ink); box-shadow: 12px 12px 0 var(--yellow); }
-  .cta-box h2 { font-family: var(--narrow); font-size: 48px; text-transform: uppercase; margin-bottom: 16px; }
-  .cta-box p { font-size: 18px; opacity: .8; margin-bottom: 40px; }
+  .cta-section { padding: 64px 0 80px; background: var(--cream); border-top: 2.5px solid var(--ink); }
 
   @media (max-width: 960px) { .row { grid-template-columns: 1fr; gap: 48px; } }
   @media (max-width: 768px) {
@@ -701,8 +700,6 @@ const cityPrice = showPrice
     .sh .tg { grid-column: 1 / -1; text-align: left; opacity: .5; }
     .grid { grid-template-columns: 1fr; }
     .card h3 { font-size: 24px; }
-    .cta-box { padding: 40px 24px; }
-    .cta-box h2 { font-size: 32px; }
     .local-bridge { padding: 40px 0; }
     .local_bridge_body { font-size: 15px; }
     .local-area { padding: 44px 0; }

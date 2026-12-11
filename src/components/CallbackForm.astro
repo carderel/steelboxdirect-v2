@@ -1,33 +1,68 @@
 ---
-// Two-door action block for the product template (T-171).
-// Door 1 posts a three-field callback lead to /api/submit-quote with
-// leadType 'callback' (email-only pipeline, no DB write, the payment-intent
-// precedent). Door 2 links the full quote form with this page's size
-// preselected via the form's existing ?size= param.
+// Two-door action block (T-171). First built for the product template; rolled out to the conex,
+// rent to own, home state and city pages in audit item 7b (2026-12-09).
+// Door 1 posts a three-field callback lead to /api/submit-quote with leadType 'callback'
+// (email-only pipeline, no DB write, the payment-intent precedent). Door 2 links the full quote form.
+//
+// THE PAYLOAD IS UNCHANGED by the rollout: leadType, name, phone, email, size_preference and the
+// attribution fields, exactly what submit-quote.ts reads for a callback. size_preference is sent
+// only when the page knows a size; the API requires just name, email and phone for a callback, and
+// the seller email prints Size only when it is present.
+//
+// SEVERAL PER PAGE. Every id carries the `id` prop, and the script below binds each block through
+// its own root element, never document.getElementById, so two blocks cannot answer for each other.
 import { PHONE_PATTERN, PHONE_HINT } from '../lib/phone';
 interface Props {
-  /** Human label for this size, e.g. "20ft Standard" (c.shortName). */
-  sizeLabel: string;
-  /** Quote-form size_preference select value: 20ft | 40ft | 40ft_hc. */
-  sizePreference: string;
+  /** Unique per page. Prefixes every id in the block. Defaults to "cb" (the product pages). */
+  id?: string;
+  /** Human label for this size, e.g. "20ft Standard" (c.shortName). Optional. */
+  sizeLabel?: string;
+  /** Quote-form size_preference select value: 20ft | 40ft | 40ft_hc. Optional. */
+  sizePreference?: string;
+  /** The h2. Defaults to "Get Your {sizeLabel} Price", or "Get Your Price" with no size. */
+  heading?: string;
+  /** Optional paragraph under the h2, for pages that already had closing copy. */
+  intro?: string;
+  /** Door 2 link. Defaults to /quote/ with ?size= when a size is known. */
+  quoteHref?: string;
+  /** Door 2 button label. */
+  quoteLabel?: string;
 }
-const { sizeLabel, sizePreference } = Astro.props;
+const {
+  id = 'cb',
+  sizeLabel,
+  sizePreference,
+  heading,
+  intro,
+  quoteHref,
+  quoteLabel = 'Build my full quote',
+} = Astro.props;
+const title = heading ?? (sizeLabel ? `Get Your ${sizeLabel} Price` : 'Get Your Price');
+const quoteLink = quoteHref ?? (sizePreference ? '/quote/?size=' + sizePreference : '/quote/');
+const ids = {
+  form: `${id}-form`,
+  hint: `${id}-phone-hint`,
+  success: `${id}-success`,
+  invalid: `${id}-invalid`,
+  error: `${id}-error`,
+};
 ---
 
-<div class="two-door">
-  <h2 class="section-title">Get Your {sizeLabel} Price</h2>
+<div class="two-door" data-cb-root>
+  <h2 class="section-title">{title}</h2>
+  {intro && <p class="two-door-intro">{intro}</p>}
   <div class="doors">
     <div class="door door-call">
       <h3 class="door-title">Skip the forms. Talk to Doug.</h3>
-      <form id="cb-form" data-size={sizePreference}>
+      <form id={ids.form} class="cb-form" data-cb-form data-size={sizePreference || undefined}>
         <label class="cb-field">
           <span>Name</span>
           <input type="text" name="cb_name" autocomplete="name" required />
         </label>
         <label class="cb-field">
           <span>Phone</span>
-          <input type="tel" name="cb_phone" inputmode="tel" autocomplete="tel" pattern={PHONE_PATTERN} title={PHONE_HINT} aria-describedby="cb-phone-hint" required />
-          <small id="cb-phone-hint" class="cb-hint">{PHONE_HINT}</small>
+          <input type="tel" name="cb_phone" inputmode="tel" autocomplete="tel" pattern={PHONE_PATTERN} title={PHONE_HINT} aria-describedby={ids.hint} required />
+          <small id={ids.hint} class="cb-hint">{PHONE_HINT}</small>
         </label>
         <label class="cb-field">
           <span>Email</span>
@@ -35,14 +70,14 @@ const { sizeLabel, sizePreference } = Astro.props;
         </label>
         <button type="submit" class="btn cb-btn">Have Doug call me <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>
       </form>
-      <div id="cb-success" class="cb-success" hidden>Got it. Expect a call between 9am and 9pm Eastern.</div>
-      <div id="cb-invalid" class="cb-error" role="alert" hidden></div>
-      <div id="cb-error" class="cb-error" hidden>That did not go through. Call us at <a href="tel:+15135462543">(513) 546-2543</a> or use the full quote form.</div>
+      <div id={ids.success} class="cb-success" data-cb-success hidden>Got it. Expect a call between 9am and 9pm Eastern.</div>
+      <div id={ids.invalid} class="cb-error" data-cb-invalid role="alert" hidden></div>
+      <div id={ids.error} class="cb-error" data-cb-error hidden>That did not go through. Call us at <a href="tel:+15135462543">(513) 546-2543</a> or use the full quote form.</div>
       <p class="door-sub">We answer calls 9am to 9pm ET, every day.</p>
     </div>
     <div class="door door-quote">
       <h3 class="door-title">Want it all in writing?</h3>
-      <a class="btn" href={'/quote/?size=' + sizePreference}>Build my full quote <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
+      <a class="btn" href={quoteLink}>{quoteLabel} <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
       <p class="door-sub">Every detail, one form, quote back within 4 business hours.</p>
     </div>
   </div>
@@ -53,74 +88,83 @@ const { sizeLabel, sizePreference } = Astro.props;
   // the seller email then shows this buyer's journey (source, landing page, pages, time on site).
   // Attribution is deliberately NOT cleared on success: a callback buyer who goes on to the full
   // quote form keeps their journey for that lead too.
+  // Astro bundles this once per page however many blocks render, so it binds every block it finds,
+  // each through its own root.
   import { formatForSubmission } from '../lib/attribution';
 
-  const form = document.getElementById('cb-form') as HTMLFormElement | null;
-  const ok = document.getElementById('cb-success');
-  form?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = form.querySelector('button') as HTMLButtonElement;
-    const btnLabel = btn.textContent;
-    btn.disabled = true; btn.textContent = 'Sending...';
-    const fd = new FormData(form);
-    // Same try/catch as BaseLayout's initAttribution: storage can throw (private mode, blocked).
-    // A callback must never fail because the journey could not be read.
-    let attribution = {};
-    try { attribution = formatForSubmission(); } catch { /* storage unavailable */ }
-    const payload = {
-      ...attribution,
-      leadType: 'callback',
-      name: fd.get('cb_name'),
-      phone: fd.get('cb_phone'),
-      email: fd.get('cb_email'),
-      size_preference: form.dataset.size,
-    };
-    try {
-      const res = await fetch('/api/submit-quote', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (res.status === 400) {
-        // The server's own message (e.g. a phone Doug cannot dial). Let the buyer fix it and resend.
-        const bad = await res.json().catch(function () { return {}; });
-        if (typeof bad.error === 'string') {
-          btn.disabled = false; btn.textContent = btnLabel;
-          document.getElementById('cb-error')!.hidden = true;
-          const invalid = document.getElementById('cb-invalid')!;
-          invalid.textContent = bad.error;
-          invalid.hidden = false;
-          return;
+  document.querySelectorAll<HTMLElement>('[data-cb-root]').forEach((root) => {
+    const form = root.querySelector<HTMLFormElement>('[data-cb-form]');
+    const ok = root.querySelector<HTMLElement>('[data-cb-success]');
+    const invalid = root.querySelector<HTMLElement>('[data-cb-invalid]');
+    const failed = root.querySelector<HTMLElement>('[data-cb-error]');
+    if (!form || !invalid || !failed) return;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button') as HTMLButtonElement;
+      const btnLabel = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Sending...';
+      const fd = new FormData(form);
+      // Same try/catch as BaseLayout's initAttribution: storage can throw (private mode, blocked).
+      // A callback must never fail because the journey could not be read.
+      let attribution = {};
+      try { attribution = formatForSubmission(); } catch { /* storage unavailable */ }
+      // size_preference is undefined on pages with no size, and JSON.stringify drops it, which the
+      // API accepts for a callback (it requires only name, email and phone).
+      const payload = {
+        ...attribution,
+        leadType: 'callback',
+        name: fd.get('cb_name'),
+        phone: fd.get('cb_phone'),
+        email: fd.get('cb_email'),
+        size_preference: form.dataset.size || undefined,
+      };
+      try {
+        const res = await fetch('/api/submit-quote', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.status === 400) {
+          // The server's own message (e.g. a phone Doug cannot dial). Let the buyer fix it and resend.
+          const bad = await res.json().catch(function () { return {}; });
+          if (typeof bad.error === 'string') {
+            btn.disabled = false; btn.textContent = btnLabel;
+            failed.hidden = true;
+            invalid.textContent = bad.error;
+            invalid.hidden = false;
+            return;
+          }
         }
+        if (!res.ok) throw new Error('bad status');
+        // GTM conversion. Its own event name, NOT generate_lead: callback leads are email-only
+        // (submit-quote.ts skips the DB insert), so mixing them in would corrupt the lead count.
+        // seller_notified is the whole point. For a callback the seller email IS the only record,
+        // there is no database row to fall back on, so seller_notified: false means the lead was
+        // DESTROYED, not merely unsaved. Do not tidy this field away.
+        // No lead_id (deliberately: there is no DB row to join it to; it is in the seller email only)
+        // and no PII: name/phone/email are never pushed.
+        const result = await res.json().catch(function () { return {}; });
+        const w = window as any;
+        w.dataLayer = w.dataLayer || [];
+        w.dataLayer.push({
+          event: 'generate_lead_callback',
+          seller_notified: result.sellerNotified === true,
+          size: form.dataset.size || 'unspecified',
+        });
+        form.hidden = true; if (ok) ok.hidden = false;
+      } catch {
+        btn.disabled = false; btn.textContent = btnLabel;
+        invalid.hidden = true;
+        failed.hidden = false;
       }
-      if (!res.ok) throw new Error('bad status');
-      // GTM conversion. Its own event name, NOT generate_lead: callback leads are email-only
-      // (submit-quote.ts skips the DB insert), so mixing them in would corrupt the lead count.
-      // seller_notified is the whole point. For a callback the seller email IS the only record,
-      // there is no database row to fall back on, so seller_notified: false means the lead was
-      // DESTROYED, not merely unsaved. Do not tidy this field away.
-      // No lead_id (deliberately: there is no DB row to join it to; it is in the seller email only)
-      // and no PII: name/phone/email are never pushed.
-      const result = await res.json().catch(function () { return {}; });
-      const w = window as any;
-      w.dataLayer = w.dataLayer || [];
-      w.dataLayer.push({
-        event: 'generate_lead_callback',
-        seller_notified: result.sellerNotified === true,
-        size: form.dataset.size,
-      });
-      form.hidden = true; if (ok) ok.hidden = false;
-    } catch {
-      btn.disabled = false; btn.textContent = btnLabel;
-      document.getElementById('cb-invalid')!.hidden = true;
-      document.getElementById('cb-error')!.hidden = false;
-    }
+    });
   });
 </script>
 
 <style>
   .section-title { font-family: var(--narrow); font-size: 36px; text-transform: uppercase; margin-bottom: 32px; }
+  .two-door-intro { font-size: 18px; line-height: 1.55; max-width: 720px; margin: -16px 0 32px; }
   .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: stretch; }
-  .door { background: white; border: 2.5px solid var(--ink); padding: 36px 32px; display: flex; flex-direction: column; }
+  .door { background: white; color: var(--ink); border: 2.5px solid var(--ink); padding: 36px 32px; display: flex; flex-direction: column; }
   .door-call { box-shadow: 8px 8px 0 var(--yellow); }
   .door-title { font-family: var(--narrow); font-size: 24px; text-transform: uppercase; margin-bottom: 20px; }
   .cb-field { display: block; margin-bottom: 16px; }
