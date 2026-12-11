@@ -1,0 +1,54 @@
+Delivered-To: owner@example.com
+From: Steel Box Direct <noreply@steelboxdirect.com>
+To: owner@example.com, dealer@example.com
+Subject: [ACTION NEEDED] New Quote Request - Alice Example - 40ft_hc -
+ Score: 58
+Message-ID: <fixture-01@email.example.com>
+Date: Mon, 26 Oct 2026 14:53:37 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+NEW QUOTE REQUEST
+
+=E2=9A=A0=EF=B8=8F DATABASE SAVE FAILED: this lead is NOT in the seller =
+dashboard. Capture these details manually and follow up directly.
+
+=F0=9F=94=B6 PAYMENT INTENT: RENT-TO-OWN (subject to third-party approva=
+l)
+
+LEAD DETAILS
+Name: Alice Example
+Email: alice@example.com
+Phone: 5550100001
+
+DECISIONS
+Quantity: 2 to 4
+Size: 40ft_hc
+Condition: wind_water_tight
+Use: Farm equipment storage
+Timeline: asap
+Payment intent: Rent-to-own, 12-48 months (subject to third-party approv=
+al)
+
+DELIVERY
+Location: 45201
+Service Area: Yes
+Access: challenging
+Method: Tilt-bed delivery
+
+NOTES
+Gate code: 1234
+DELIVERY
+Please call first, it is a long driveway.
+
+ATTRIBUTION
+Source: chatgpt.com / Unknown
+Landing Page: /rent-to-own/
+Pages Visited: /rent-to-own/, /quote/
+Calculator Result: Not used
+Time on Site: 4 minutes
+
+SCORE: 58 - Priority
+
+Lead ID: 11111111-2222-4333-8444-555555555555 (NOT SAVED to database)

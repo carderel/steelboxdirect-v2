@@ -16,6 +16,7 @@
     "generate:route-lastmod": "node scripts/generate-route-lastmod.mjs",
     "check:route-lastmod": "node scripts/generate-route-lastmod.mjs --check",
     "test:harvest": "node --test scripts/harvest-geo-pricing.test.mjs",
+    "test:import-emails": "node --test scripts/import-lead-emails.test.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:hs003": "vitest run src/lib/compliance/hs003-content-guard.test.ts",

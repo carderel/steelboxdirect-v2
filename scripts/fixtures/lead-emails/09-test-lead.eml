@@ -1,0 +1,47 @@
+Delivered-To: owner@example.com
+From: Steel Box Direct <noreply@steelboxdirect.com>
+To: owner@example.com, dealer@example.com
+Subject: [ACTION NEEDED] New Quote Request - Test - 20ft - Score: 60
+Message-ID: <fixture-09@email.example.com>
+Date: Mon, 31 Aug 2026 18:25:27 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+NEW QUOTE REQUEST
+
+=E2=9A=A0=EF=B8=8F DATABASE SAVE FAILED: this lead is NOT in the seller =
+dashboard. Capture these details manually and follow up directly.
+
+LEAD DETAILS
+Name: Test
+Email: someone@example.com
+Phone: 5550100005
+
+DECISIONS
+Quantity: 1 container
+Size: 20ft
+Condition: wind_water_tight
+Use: Farm
+Timeline: asap
+Payment intent: Buy outright
+
+DELIVERY
+Location: 43232
+Service Area: Yes
+Access: easy
+Method: Tilt-bed delivery
+
+NOTES
+None provided
+
+ATTRIBUTION
+Source: google / organic
+Landing Page: /
+Pages Visited: /, /quote/
+Calculator Result: Not used
+Time on Site: 3 minutes
+
+SCORE: 60 - Priority
+
+Lead ID: 44444444-5555-4666-8777-888888888888 (NOT SAVED to database)
