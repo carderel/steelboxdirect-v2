@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
 import { exceedsRtoQuantity, RTO_BULK_SELLER_LINE } from '../../lib/rto-eligibility';
 import {
@@ -62,26 +62,57 @@ interface QuoteFormData {
   msclkid?: string;
 }
 
-// Helper to get clients on demand
-function getClients() {
+// The database is a convenience; the emails are the record. Neither email may ever depend on
+// Supabase being configured or reachable (F1, 2026-12-11): getSupabase() returns null instead of
+// throwing, and every database call is bounded by DB_TIMEOUT_MS. Only a missing Resend key is fatal,
+// because then there is no way to capture the lead at all.
+
+/** Per database call. Two inserts (full row, then the core retry) cost at most about 8 seconds. */
+export const DB_TIMEOUT_MS = 4000;
+
+type Db = SupabaseClient;
+
+function getResend(): Resend {
+  const resendKey = import.meta.env.RESEND_API_KEY || process.env.RESEND_API_KEY;
+  if (!resendKey) throw new Error('Missing environment variable: RESEND_API_KEY');
+  return new Resend(resendKey);
+}
+
+let warnedNoSupabase = false;
+
+// Aborts the underlying HTTP request, so a hanging database does not keep a socket open after
+// withDeadline below has given up on it. A caller-supplied signal is left alone.
+const timeoutFetch: typeof fetch = (input, init) =>
+  fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(DB_TIMEOUT_MS) });
+
+/** The service-role client, or null (logged once per instance) when either variable is missing. */
+function getSupabase(): Db | null {
   const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || import.meta.env.SUPABASE_URL || process.env.SUPABASE_URL;
   const supabaseKey = import.meta.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const resendKey = import.meta.env.RESEND_API_KEY || process.env.RESEND_API_KEY;
-
-  console.log('API: Checking env vars...', { 
-    hasUrl: !!supabaseUrl, 
-    hasKey: !!supabaseKey, 
-    hasResend: !!resendKey 
-  });
-
-  if (!supabaseUrl || !supabaseKey || !resendKey) {
-    throw new Error(`Missing environment variables: URL:${!!supabaseUrl}, KEY:${!!supabaseKey}, RESEND:${!!resendKey}`);
+  if (!supabaseUrl || !supabaseKey) {
+    if (!warnedNoSupabase) {
+      console.error(`API: Supabase not configured (URL:${!!supabaseUrl}, KEY:${!!supabaseKey}); leads go by email only, flagged [ACTION NEEDED].`);
+      warnedNoSupabase = true;
+    }
+    return null;
   }
+  return createClient(supabaseUrl, supabaseKey, {
+    auth: { persistSession: false },
+    global: { fetch: timeoutFetch },
+  });
+}
 
-  const supabase = createClient(supabaseUrl, supabaseKey);
-  const resend = new Resend(resendKey);
-  
-  return { supabase, resend };
+/**
+ * Settles with the promise, or rejects after `ms`. Belt to timeoutFetch's braces: it bounds the
+ * whole call (including anything the client does before or after fetch), and it is what the
+ * fake-timer test exercises. The timer is always cleared so it never holds the instance open.
+ */
+function withDeadline<T>(promise: PromiseLike<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+  });
+  return Promise.race([Promise.resolve(promise), deadline]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -91,13 +122,13 @@ function getClients() {
  * fields are then still in the seller email. Returns true when a row was written.
  */
 async function insertLead(
-  supabase: ReturnType<typeof getClients>['supabase'],
+  supabase: Db,
   coreRow: Record<string, unknown>,
   extraColumns: Record<string, unknown>,
 ): Promise<boolean> {
   const attempt = async (row: Record<string, unknown>): Promise<string | null> => {
     try {
-      const { error } = await supabase.from('leads').insert(row as any);
+      const { error } = await withDeadline(supabase.from('leads').insert(row as any), DB_TIMEOUT_MS, 'lead insert');
       return error ? error.message || String(error) : null;
     } catch (e: any) {
       return e?.message || String(e);
@@ -156,7 +187,8 @@ export function quantityLabel(quantity: string | undefined): string {
  * and a false negative costs a five figure order. Erring toward flagging is the correct trade.
  */
 export function notesSuggestBulk(notes: string | undefined): boolean {
-  if (!notes) return false;
+  // Optional and unvalidated: a non-string (hand-built JSON body) reads as no notes, never a throw.
+  if (!notes || typeof notes !== 'string') return false;
   const text = notes.toLowerCase();
   if (/\bbulk\b/.test(text)) return true;
   if (/volume\s+discounts?\b/.test(text)) return true;
@@ -205,7 +237,7 @@ export function calculateLeadScore(data: QuoteFormData): number {
   if (data.site_access === 'easy') score += 5;
   else if (data.site_access === 'challenging') score += 3;
   else score += 2;
-  if (data.buyer_notes && data.buyer_notes.trim().length > 10) score += 5;
+  if (typeof data.buyer_notes === 'string' && data.buyer_notes.trim().length > 10) score += 5;
   return score;
 }
 
@@ -466,9 +498,8 @@ export function leadExtraColumns(
   };
 }
 
-async function sendBuyerConfirmation(data: QuoteFormData): Promise<string | null> {
+async function sendBuyerConfirmation(resend: Resend, data: QuoteFormData): Promise<string | null> {
   try {
-    const { resend } = getClients();
     // Callback leads get their own short confirmation: no quote summary (there is no
     // quote), no delivery promises, no pricing. The full-quote email below is untouched.
     if (data.leadType === 'callback') {
@@ -519,6 +550,7 @@ async function sendBuyerConfirmation(data: QuoteFormData): Promise<string | null
 }
 
 async function sendSellerNotification(
+  resend: Resend,
   data: QuoteFormData,
   leadId: string,
   score: number,
@@ -527,7 +559,6 @@ async function sendSellerNotification(
   rtoBulkRequested = false
 ): Promise<boolean> {
   try {
-    const { resend } = getClients();
     // Annotated because import.meta.env is typed any here, so without it the string flowing out of
     // this line is any too, and the callback parameter three lines down became an implicit any that
     // failed npx tsc --noEmit. The daily price harvest gates on a clean type check, so a tolerated
@@ -609,18 +640,24 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    const { supabase } = getClients();
-
     const isCallback = data.leadType === 'callback';
     const required = isCallback
       ? ['name', 'email', 'phone']
       : ['name', 'email', 'phone', 'size_preference', 'condition_preference',
          'primary_use', 'delivery_zip', 'site_access', 'timeline'];
 
+    // Every required field stays required, and must be a string: scoring and the emails call
+    // string methods on them, so a hand-built body with primary_use: 3 used to pass a truthiness
+    // check and then throw, a 500 with no email. Missing or blank is "Missing", wrong type "Invalid".
     for (const field of required) {
-      if (!data[field as keyof QuoteFormData]) {
+      const value = (data as unknown as Record<string, unknown>)[field];
+      if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) {
         console.warn(`API: Missing field: ${field}`);
         return new Response(JSON.stringify({ error: `Missing required field: ${field}` }), { status: 400 });
+      }
+      if (typeof value !== 'string') {
+        console.warn(`API: Invalid field type: ${field}`);
+        return new Response(JSON.stringify({ error: `Invalid field: ${field}` }), { status: 400 });
       }
     }
 
@@ -640,6 +677,11 @@ export const POST: APIRoute = async ({ request }) => {
     let rtoBulkRequested = false;
     if (!isCallback) ({ data, rtoBulkRequested } = applyRtoQuantityRule(data));
 
+    // The only fatal dependency: without Resend the lead cannot reach anyone, so say so (500) and
+    // let the form show the phone number. Supabase is optional from here on.
+    const resend = getResend();
+    const supabase = getSupabase();
+
     // Callback leads carry no ZIP, use, or timeline, so scoring and distance are guarded
     // here: calculateLeadScore/getZipDistance never touch the missing fields.
     const leadScore = isCallback ? 0 : calculateLeadScore(data);
@@ -656,7 +698,10 @@ export const POST: APIRoute = async ({ request }) => {
     //    supply the value, so the DB never has to hand a row back.
     const leadId: string = crypto.randomUUID();
     let dbSaved = false;
-    if (!isCallback) try {
+    if (!isCallback && !supabase) {
+      console.error('API: no database client; lead goes to the seller by email only, flagged [ACTION NEEDED].');
+    }
+    if (!isCallback && supabase) try {
       const coreRow = {
         id: leadId,
         name: data.name,
@@ -693,19 +738,23 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     // 2) Seller notification ALWAYS fires: the safety net if the DB is down.
-    const sellerNotified = await sendSellerNotification(data, leadId, leadScore, distance, dbSaved, rtoBulkRequested);
+    const sellerNotified = await sendSellerNotification(resend, data, leadId, leadScore, distance, dbSaved, rtoBulkRequested);
 
     // 3) Buyer confirmation (best effort); record its id only if we have a DB row to update.
-    const emailId = await sendBuyerConfirmation(data);
-    if (emailId && dbSaved) {
+    const emailId = await sendBuyerConfirmation(resend, data);
+    if (emailId && dbSaved && supabase) {
       try {
-        await supabase
-          .from('leads')
-          .update({
-            confirmation_email_sent_at: new Date().toISOString(),
-            confirmation_email_id: emailId,
-          })
-          .eq('id', leadId);
+        await withDeadline(
+          supabase
+            .from('leads')
+            .update({
+              confirmation_email_sent_at: new Date().toISOString(),
+              confirmation_email_id: emailId,
+            })
+            .eq('id', leadId),
+          DB_TIMEOUT_MS,
+          'confirmation-email-id update',
+        );
       } catch (e) {
         console.error('API: confirmation-email-id update failed:', e);
       }
