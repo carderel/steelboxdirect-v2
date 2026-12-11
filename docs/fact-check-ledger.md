@@ -1348,3 +1348,108 @@ Freshness: checked 2026-12-09. WPAFB fact sheet: live page returns HTTP 403 to a
 Recommended safe wording (Dayton paragraph): "Wright-Patterson Air Force Base, northeast of Dayton, describes itself as the largest single-site employer in Ohio, and a lot of the contractor and supplier work around it needs secure storage on site. I-75 and I-70 cross just north of Dayton, near Vandalia, so most deliveries into the Miami Valley run on one of those two roads before the last few miles of county road." Huntington saleHeading as drafted is fine.
 Totals for locations-city-pages-for-sale: VERIFIED 2, CORRECTED 2, OPINION 2, SITE-DATA 1 (7 rows). Flagged, not averaged: D1 superlative is a self-description (attribution required); D1/D2 live .mil page 403 (archive copy 2026-11-07, re-check at the quarterly sweep); T6 values unchecked until render. Publish blockers: apply D2 and D3 wording.
 Status update 2026-12-09: approved wording (D1, corrected D2/D3, H1) applied in release/city-pages-for-sale; delivered price values cross-checked against src/data/geoPricing.ts by seo-analyst rendered review.
+
+## locations/ohio — 2026-12-11
+Checked by: data-auditor, independent of author: yes (author: content-writer subagent, UDO Project/.outputs/content/drafts/2026-12-11-r2-state-and-calculator-copy.md, section 1)
+Status of page: draft enrichment + FAQ (per-state content map, not yet in src); "Get Your Price in Ohio" heading built on release/r2 (69e7506), not pushed
+Freshness: checked 2026-12-11. NWS CLE Winter 2022-23 review undated (snowbelt geography is a stable fact). ORC 519.02 and 303.02 eff. 2023-06-30; ORC 713.07 eff. 1953-10-01. Internal sources read from the working tree and spot-checked live 2026-12-11.
+
+| # | Claim (as written) | Verdict | Correct value / note | Source (URL) | Grade | Accessed |
+|---|---|---|---|---|---|---|
+| 1 | "We stock used 20ft, 40ft and 40ft High Cube containers, all Wind and Water Tight. A 10ft is a special request, and so is a new or Cargo Worthy unit." | SITE-DATA | Owner rulings 2026-10-13; commit 942b6b2; condition.ts | src/data/condition.ts | owner, internal | 2026-12-11 |
+| 2 | Price tool shows the average starting price for each size we stock, delivered to the ZIP; your quote may be more or less; covers OH, IN, KY and WV ZIPs; a size with no instant price goes to a quote | SITE-DATA | "Instant prices cover ZIP codes in Ohio, Indiana, Kentucky and West Virginia."; PRICE_DISCLAIMER; withheld-size quote line. Live ?zip=45202 renders the disclaimer | src/pages/price/index.astro ; src/lib/pricing/zipPrice.ts | site data | 2026-12-11 |
+| 3 | "Almost all deliveries take about two weeks, and we will give you an honest window before you commit." + {winterNoticeSuffix} | SITE-DATA | Locked copy; winter line only through the seasonalNotices.ts token (ledger winter-delivery-line) | src/data/seasonalNotices.ts | site data | 2026-12-11 |
+| 4 | Truck needs a long, straight, firm approach; level spot out of standing water; gravel is the surest base | SITE-DATA | delivery/index.astro FAQ and body | src/pages/delivery/index.astro | site data | 2026-12-11 |
+| 5 | "East of Cleveland, Lake and Geauga counties sit in the lake-effect snow belt." | VERIFIED | NWS CLE: "the primary snowbelt of eastern Cuyahoga, Lake, Geauga, and Ashtabula Counties"; "the snowbelt counties east of Cleveland" | https://www.weather.gov/cle/Climate_Snowfall_2022-23 | A | 2026-12-11 |
+| 6 | FAQ 1: Cincinnati, Dayton and Columbus home region; Cleveland and NE Ohio from a supplier-network depot; same WWT grade, Lifetime Leak Warranty and quoting person | SITE-DATA | cities.ts region field; DEPOT_CLAUSE. No depot town named | src/data/cities.ts ; src/pages/locations/[state]/index.astro | site data | 2026-12-11 |
+| 7 | FAQ 2: inside a city or village, the municipality handles zoning; in unincorporated areas it may be the township or the county | VERIFIED | ORC 519.02 "in the unincorporated territory of the township"; ORC 303.02 "in the unincorporated territory of the county"; ORC 713.07 the municipality "may divide the municipal corporation into districts" | https://codes.ohio.gov/ohio-revised-code/section-519.02 ; https://codes.ohio.gov/ohio-revised-code/section-303.02 ; https://codes.ohio.gov/ohio-revised-code/section-713.07 | A | 2026-12-11 |
+| 8 | FAQ 2: buyer's responsibility; SBD makes no permit or zoning determinations; Ohio permit page lists offices | SITE-DATA | Owner directive 2026-06-25; live /permits/ohio/ lists offices for 22 counties | https://steelboxdirect.com/permits/ohio/ | owner, internal | 2026-12-11 |
+| 9 | FAQ 4: clear snow, stake the corners, a thaw can soften ground, gravel helps most in late winter | OPINION | Hedged practical advice, no figures | n/a | n/a | 2026-12-11 |
+| 10 | Heading "Get Your Price in Ohio" (release/r2) | SITE-DATA | Shown only when isHomeState; OH ZIP prefixes 430-459 priced (live 43215 returns prices); no figure on the state page | src/pages/locations/[state]/index.astro ; src/lib/pricing/zipPrice.ts | site data | 2026-12-11 |
+
+Totals for locations/ohio: VERIFIED 2, SITE-DATA 7, OPINION 1 (10 rows). No dollar amounts, no dashes, no permit determination, no depot town named.
+
+## locations/indiana — 2026-12-11
+Checked by: data-auditor, independent of author: yes (author: content-writer subagent, same draft, section 2)
+Status of page: draft enrichment + FAQ; "Get Your Price in Indiana" heading built on release/r2 (69e7506), not pushed
+Freshness: checked 2026-12-11. Clark County, IN page (c) 2026. Census county adjacency 2025. IC 36-7-4-202 via FindLaw, current to 2026-01-01 (iga.in.gov client-rendered). MDC staff report dated 2026-05-14; MDC Resolution 2025-P-009.
+
+| # | Claim (as written) | Verdict | Correct value / note | Source (URL) | Grade | Accessed |
+|---|---|---|---|---|---|---|
+| 1 | Indianapolis is our Indiana market; listed counties are examples, not a fence; we quote by ZIP | SITE-DATA | Indianapolis is the only IN record in cities.ts; owner "We deliver anywhere" | src/data/cities.ts ; memory delivery-coverage-anywhere | owner, internal | 2026-12-11 |
+| 2 | "Towns across the Ohio River from Louisville" | VERIFIED | Jeffersonville "is located directly across the Ohio River to the north of Louisville"; Jefferson Co., KY borders Clark, Floyd and Harrison Co., IN | https://clarkcounty.in.gov/index.php/about-clark-county-indiana/our-county-seat ; https://www2.census.gov/geo/docs/reference/county_adjacency/county_adjacency2025.txt | A | 2026-12-11 |
+| 3 | Those towns "price through the same price tool as any other ZIP" | SITE-DATA | 47130 and 47150 are in the IN range 460-479; both return prices live | src/lib/pricing/zipPrice.ts ; https://steelboxdirect.com/price/?zip=47130 | site data | 2026-12-11 |
+| 4 | Price tool wording (average starting price; quote may be more or less); delivery priced by how far it runs | SITE-DATA | PRICE_DISCLAIMER; cities.ts "delivered price depends on the distance from the depot to your site" | src/lib/pricing/zipPrice.ts ; src/data/cities.ts | site data | 2026-12-11 |
+| 5 | Locked two-weeks line + {winterNoticeSuffix}; stakes at the four corners; decide door direction first | SITE-DATA | delivery/index.astro checklist; seasonalNotices.ts | src/pages/delivery/index.astro ; src/data/seasonalNotices.ts | site data | 2026-12-11 |
+| 6 | Flat ground is not firm ground; fields and new-build lots can hold water; crane-set may be an option; gravel most reliable | OPINION | Hedged advice consistent with delivery/index.astro | src/pages/delivery/index.astro | n/a | 2026-12-11 |
+| 7 | FAQ 3: zoning goes to the plan commission or planning department for the county or city | VERIFIED | IC 36-7-4-202(a) "The legislative body of a county or municipality may establish by ordinance an advisory plan commission"; 202(b) "an area planning department in the county government" | https://codes.findlaw.com/in/title-36-local-government/in-code-sect-36-7-4-202/ | B | 2026-12-11 |
+| 8 | FAQ 3: "In Marion County, that is the Indianapolis Department of Metropolitan Development, Division of Planning." | CORRECTED | Office name confirmed by a 2026-05-14 staff report header ("Department of Metropolitan Development / Division of Planning / Current Planning"). Scope overstated: SEA 2021-392 amended IC 36-7-4 "related to the planning and zoning functions for Excluded Cities" (Beech Grove, Lawrence, Southport, Speedway). Use: "For most of Marion County, that is the Indianapolis Department of Metropolitan Development, Division of Planning. If you are in Beech Grove, Lawrence, Southport or Speedway, ask that city as well." | https://mccmeetingspublic.blob.core.usgovcloudapi.net/indymarion-meet-a8109dc425f94e179282194cb3c29ab0/ITEM-Attachment-001-aa3f0ac3872d4c768f5ffb30413f41c1.pdf ; https://mccmeetingspublic.blob.core.usgovcloudapi.net/indymarion-meet-006e0a9b4c8c44ab87a9e5a5cb220aee/ITEM-Attachment-001-5e7837f135464a9d973a76cc9b9111aa.pdf | A | 2026-12-11 |
+| 9 | FAQ 3: buyer's responsibility; no SBD determination | SITE-DATA | Owner directive 2026-06-25 | memory permit-buyer-responsibility | owner, internal | 2026-12-11 |
+| 10 | Heading "Get Your Price in Indiana" (release/r2) | SITE-DATA | isHomeState; live 46204 returns prices | src/pages/locations/[state]/index.astro ; src/lib/pricing/zipPrice.ts | site data | 2026-12-11 |
+
+Totals for locations/indiana: VERIFIED 2, CORRECTED 1, SITE-DATA 6, OPINION 1 (10 rows). Publish blocker: row 8 wording. Flag for the quarterly sweep: the live cities.ts Marion County zoning row has the same scope issue.
+
+## locations/kentucky — 2026-12-11
+Checked by: data-auditor, independent of author: yes (author: content-writer subagent, same draft, section 3)
+Status of page: draft enrichment + FAQ; "Get Your Price in Kentucky" heading built on release/r2 (69e7506), not pushed
+Freshness: checked 2026-12-11. Census county adjacency 2025; Census Geocoder Public_AR_Current / Current_Current. UK College of Medicine NKY page (c) 2026; NKADD live. KGS karst page modified 2025-11-17; KGS sinkhole page modified 2023-01-05 (archived; geology stable); KGS county atlas karst text undated (geology stable). KRS 100.117 eff. 2005-06-20. Greenup County Joint Planning page live.
+
+| # | Claim (as written) | Verdict | Correct value / note | Source (URL) | Grade | Accessed |
+|---|---|---|---|---|---|---|
+| 1 | Our Kentucky markets are Louisville and Lexington; Boone/Kenton/Campbell in the Cincinnati area; Boyd/Greenup in the Huntington area; anywhere else, by ZIP | SITE-DATA | cities.ts KY records and county lists; owner "We deliver anywhere" | src/data/cities.ts ; memory delivery-coverage-anywhere | site data | 2026-12-11 |
+| 2 | Boone, Kenton and Campbell counties sit across the Ohio River from Cincinnati | VERIFIED | Hamilton Co., OH borders Boone, Campbell and Kenton Co., KY (Census 2025 adjacency); NKY "located just across the Ohio River from Cincinnati" | https://www2.census.gov/geo/docs/reference/county_adjacency/county_adjacency2025.txt ; https://medicine.uky.edu/sites/meded/northern-kentucky | A | 2026-12-11 |
+| 3 | Ashland is in Boyd County; Boyd and Greenup are around Ashland | VERIFIED | Geocoder: 1700 Greenup Ave = Ashland city, Boyd County; Boyd borders Greenup | https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress ; https://www2.census.gov/geo/docs/reference/county_adjacency/county_adjacency2025.txt | A | 2026-12-11 |
+| 4 | "Much of central Kentucky sits on karst, limestone ground that the Kentucky Geological Survey notes can form sinkholes." (enrichment; FAQ 2 same claim) | CORRECTED | KGS: "A karst landscape has sinkholes"; karst areas include "the Inner Bluegrass, surrounding Lexington"; karst "most commonly develops on limestone"; sinkholes form when "a fracture in the limestone bedrock is enlarged by water dissolving the limestone". KGS does not say "central Kentucky". Use: "Much of central Kentucky, including the Inner Bluegrass around Lexington, sits on karst, limestone ground that the Kentucky Geological Survey notes can form sinkholes." FAQ 2: "Much of central Kentucky, including the Inner Bluegrass around Lexington, is karst, limestone ground where the Kentucky Geological Survey notes sinkholes can form." | https://www.uky.edu/KGS/water/library/gwatlas/Bath/Karst.htm ; https://www.uky.edu/KGS/karst/ ; https://www.uky.edu/KGS/karst/karst_sinkhole.php | A | 2026-12-11 |
+| 5 | Keep the box away from sinkholes and low spots; pick firm, level, draining ground; send photos; "We do not assess ground stability; if a spot worries you, ask a local engineer." | OPINION | Advice; matches the no-determination stance. Optional: KGS recommends a geologist experienced in karst subsidence plus an engineer | https://www.uky.edu/KGS/karst/karst_sinkhole.php | n/a | 2026-12-11 |
+| 6 | Price tool covers KY ZIPs; average starting price; quote may be more or less; delivery priced by distance; locked two-weeks line + {winterNoticeSuffix} | SITE-DATA | zipPrice.ts KY 400-427 (live 40202 returns prices); PRICE_DISCLAIMER; cities.ts; seasonalNotices.ts | src/lib/pricing/zipPrice.ts ; src/data/seasonalNotices.ts | site data | 2026-12-11 |
+| 7 | FAQ 4: "Several Kentucky offices are joint city and county planning commissions, so one office may cover both." | VERIFIED | KRS 100.117: "a joint planning unit encompassing the county and cities therein"; Greenup County Joint Planning Commission covers the county and six member cities | https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=26682 ; https://www.greenupcountyky.gov/joint-planning-commission | A | 2026-12-11 |
+| 8 | FAQ 4: buyer's responsibility; no SBD determination; Kentucky permit page lists offices | SITE-DATA | Owner directive 2026-06-25; live /permits/kentucky/ lists offices for 13 counties | https://steelboxdirect.com/permits/kentucky/ | owner, internal | 2026-12-11 |
+| 9 | Heading "Get Your Price in Kentucky" (release/r2) | SITE-DATA | isHomeState; live 40202 returns prices | src/pages/locations/[state]/index.astro ; src/lib/pricing/zipPrice.ts | site data | 2026-12-11 |
+
+Totals for locations/kentucky: VERIFIED 3, CORRECTED 1, SITE-DATA 4, OPINION 1 (9 rows). Publish blocker: row 4 wording (both placements).
+
+## locations/west-virginia — 2026-12-11
+Checked by: data-auditor, independent of author: yes (author: content-writer subagent, same draft, section 4)
+Status of page: draft enrichment + FAQ; "Get Your Price in West Virginia" heading built on release/r2 (69e7506), not pushed
+Freshness: checked 2026-12-11. mapwv.gov/flood live (header image dated 202407; user docs dated 04/15 and 07/17; map data from FEMA NFHL). emd.wv.gov and FEMA Community Status Book unreadable to automated fetch (bot page / 403), so not cited.
+
+| # | Claim (as written) | Verdict | Correct value / note | Source (URL) | Grade | Accessed |
+|---|---|---|---|---|---|---|
+| 1 | Home region reaches into western WV, centered on Huntington; Cabell, Wayne, Putnam and Lincoln counties; rest of the state by ZIP through the quote form | SITE-DATA | HOME_REGION "... and western West Virginia"; Huntington county list; owner "We deliver anywhere" | src/pages/locations/[state]/index.astro ; src/data/cities.ts | site data | 2026-12-11 |
+| 2 | Sizes we stock are the used 20ft, the 40ft and the 40ft High Cube | SITE-DATA | Owner rulings 2026-10-13 | src/data/condition.ts | owner, internal | 2026-12-11 |
+| 3 | Steep grades, switchbacks and narrow hollow roads can rule out a tilt-bed; crane-set may still work; ice makes any grade worse; a booked date may move | OPINION | Hedged advice; tilt-bed geometry and crane-set as the alternative are SITE-DATA (delivery/index.astro) | src/pages/delivery/index.astro | n/a | 2026-12-11 |
+| 4 | "Look your address up on the state's WV Flood Tool" (enrichment; FAQ 3 same) | VERIFIED | Page titled "WV Flood Tool"; WV EMD and FEMA, run by the WV GIS Technical Center; search by "street addresses, tax parcels, coordinates, and place names"; shows FEMA NFHL / FIRM flood zones | https://mapwv.gov/flood/ | A | 2026-12-11 |
+| 5 | "ask your county's floodplain office what applies" (enrichment); "your county's floodplain office can tell you what applies" (FAQ 3) | CORRECTED | Not verified as county-only: NFIP communities include cities as well as counties, and no readable source confirmed a county office for every address. The Flood Tool's own term is "local floodplain manager". Use: "and ask your local floodplain manager what applies." / "and your local floodplain manager can tell you what applies to placing a container there." | https://mapwv.gov/flood/ | A | 2026-12-11 |
+| 6 | Buyer's responsibility; SBD makes no permit, zoning or floodplain determinations | SITE-DATA | Owner directive 2026-06-25 | memory permit-buyer-responsibility | owner, internal | 2026-12-11 |
+| 7 | Price tool covers WV ZIPs; average starting price; locked two-weeks line + {winterNoticeSuffix} | SITE-DATA | zipPrice.ts WV 247-268 (live 25701 returns prices); PRICE_DISCLAIMER; seasonalNotices.ts | src/lib/pricing/zipPrice.ts ; src/data/seasonalNotices.ts | site data | 2026-12-11 |
+| 8 | Heading "Get Your Price in West Virginia" (release/r2) | SITE-DATA | isHomeState; live 25701 returns prices | src/pages/locations/[state]/index.astro ; src/lib/pricing/zipPrice.ts | site data | 2026-12-11 |
+
+Totals for locations/west-virginia: VERIFIED 1, CORRECTED 1, SITE-DATA 5, OPINION 1 (8 rows). Publish blocker: row 5 wording (both placements).
+
+## size/calculator — 2026-12-11
+Checked by: data-auditor, independent of author: yes (author: content-writer subagent, same draft, section 5; title/meta commit 076de89 on release/r2)
+Status of page: live page; draft explainer copy not yet in src; title and meta built on release/r2 (69e7506), not pushed
+Freshness: checked 2026-12-11 against src/components/SizeCalculator.tsx, src/pages/size/calculator.astro, src/data/containers.ts (carrier spec sheets fetched 2026-10-08) and the live page.
+
+| # | Claim (as written) | Verdict | Correct value / note | Source (URL) | Grade | Accessed |
+|---|---|---|---|---|---|---|
+| 1 | Title "Shipping Container Size Calculator \| Steel Box Direct"; meta "Answer a few questions about what you are storing and the calculator recommends a 20ft, 40ft, or 40ft High Cube shipping container." | SITE-DATA | The tool asks about use case, quantity and an extra-height checkbox, and returns exactly one of 20ft / 40ft / 40ft_hc. No price or fit promise. 131 characters, no dash | Container-Site-r2/src/pages/size/calculator.astro:13-14 ; src/components/SizeCalculator.tsx | site data | 2026-12-11 |
+| 2 | "The calculator asks what you are storing and roughly how much, then suggests one size." | SITE-DATA | Use-case step, quantity step, single SizeResult | src/components/SizeCalculator.tsx | site data | 2026-12-11 |
+| 3 | Door opening {doorStd} on a 20ft or 40ft standard and {doorHC} on a High Cube | SITE-DATA | 20ft = 40ft = 7'8" W x 7'5" H; HC 7'8" W x 8'5" H; tokens read containers.ts, never hand-typed | src/data/containers.ts | site data | 2026-12-11 |
+| 4 | Small load = 20ft; medium and large = 40ft; extra height on medium or large = 40ft HC; small + height stays 20ft "because the High Cube we stock is a 40ft" | SITE-DATA | calculateSize() traced branch by branch; owner ruling (HC stocked as 40ft only) | src/components/SizeCalculator.tsx ; memory product-availability-2026-10 | site data | 2026-12-11 |
+| 5 | Result card dimensions are outside measurements; usable floor is smaller and the quick reference lists it | SITE-DATA | SIZE_INFO exterior dims (20' x 8' x 8'6"); Quick Reference renders interiorFloorSqFt (~148 / ~302 sq ft live) | src/components/SizeCalculator.tsx ; src/pages/size/calculator.astro | site data | 2026-12-11 |
+| 6 | A longer box needs a longer straight run; read the delivery requirements | SITE-DATA | delivery/index.astro "room for its own length plus the container's, all in a line" | src/pages/delivery/index.astro | site data | 2026-12-11 |
+| 7 | "the quote button carries your size into the form" | SITE-DATA | /quote/?size=${result}, mapped into size_preference | src/components/SizeCalculator.tsx ; src/pages/quote/index.astro:229-235 | site data | 2026-12-11 |
+| 8 | "Treat it as a starting point. Five minutes with a tape measure makes it a better one." | OPINION | Advice | n/a | n/a | 2026-12-11 |
+
+Totals for size/calculator: SITE-DATA 7, OPINION 1 (8 rows). Not covered by this entry: the already-live "Fits one tractor" / "Fits tractor + implements" quick-reference lines (unsourced, flagged by the author), and the hand-typed SIZE_INFO capacities. Both are due at the quarterly sweep.
+
+## conex-boxes-for-sale — 2026-12-11
+Checked by: data-auditor, independent of author: yes
+Status of page: live page; one new sentence built on release/r2 (69e7506), not pushed
+
+| # | Claim (as written) | Verdict | Correct value / note | Source (URL) | Grade | Accessed |
+|---|---|---|---|---|---|---|
+| 1 | "For a ZIP in Ohio, Indiana, Kentucky or West Virginia, you can check your price by ZIP right now." | SITE-DATA | Price tool coverage is OH 430-459, IN 460-479, KY 400-427, WV 247-268; live 43215, 46204, 40202 and 25701 each return prices. Links /price/. Mirrors live /cost/ wording. No figure, no dash | Container-Site-r2/src/pages/conex-boxes-for-sale/index.astro:131 ; src/lib/pricing/zipPrice.ts ; https://steelboxdirect.com/price/?zip=43215 | site data | 2026-12-11 |
+
+Totals for conex-boxes-for-sale: SITE-DATA 1 (1 row). Only the new sentence was checked. The rest of the page is unchanged and was not re-checked here.
