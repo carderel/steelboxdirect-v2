@@ -2,6 +2,7 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import { Image } from 'astro:assets';
+import { responsiveImage } from '../../../lib/images/responsiveImages.mjs';
 import imgHero from '../../../assets/photos/contractors/jobsite-container-delivery-hero.jpg';
 import imgLock from '../../../assets/photos/contractors/puck-lock-container-lockbox-closeup.jpg';
 import imgGroundLevel from '../../../assets/photos/contractors/ground-level-jobsite-container-access.jpg';
@@ -94,7 +95,7 @@ const faqs = [
       <Image
         class="uc-img-real"
         src={imgHero}
-        width={1800}
+        {...responsiveImage(1800)}
         format="webp"
         loading="eager"
         alt="Tilt-bed truck placing a shipping container on an active construction job site beside highway traffic"
@@ -124,7 +125,7 @@ const faqs = [
           <!-- IMAGE SLOT 2: puck lock closeup. -->
           <!-- filename: puck-lock-container-lockbox-closeup.jpg -->
           <figure class="uc-img uc-img-inline" data-img-slot="lock">
-            <Image loading="eager" class="uc-img-real" src={imgLock} width={1000} format="webp"
+            <Image loading="eager" class="uc-img-real" src={imgLock} {...responsiveImage(1000)} format="webp"
               alt="Puck lock seated inside a shipping container lockbox recess, protected against bolt cutters" />
             <span class="uc-img-tag m">Photo · Puck lock in container lockbox</span>
           </figure>
@@ -137,7 +138,7 @@ const faqs = [
           <!-- IMAGE SLOT 2B: ground-level jobsite access. -->
           <!-- filename: ground-level-jobsite-container-access.jpg -->
           <figure class="uc-img uc-img-inline" data-img-slot="ground-level">
-            <Image loading="eager" class="uc-img-real" src={imgGroundLevel} width={1000} format="webp"
+            <Image loading="eager" class="uc-img-real" src={imgGroundLevel} {...responsiveImage(1000)} format="webp"
               alt="Shipping container set at ground level on an active construction site for easy tool and material access" />
             <span class="uc-img-tag m">Photo · Ground-level jobsite access</span>
           </figure>
@@ -214,7 +215,7 @@ const faqs = [
         <!-- IMAGE SLOT 3: lock comparison. -->
         <!-- filename: container-lock-comparison-puck-vs-padlock.jpg -->
         <figure class="uc-img uc-img-theft" data-img-slot="lock-compare">
-          <Image loading="eager" class="uc-img-real" src={imgLockCompare} width={900} format="webp"
+          <Image loading="eager" class="uc-img-real" src={imgLockCompare} {...responsiveImage(900)} format="webp"
             alt="Puck and discus locks beside a cut-open padlock, showing secure and vulnerable container lock choices" />
           <span class="uc-img-tag m">Photo · Container lock comparison</span>
         </figure>
@@ -234,7 +235,7 @@ const faqs = [
       <!-- IMAGE SLOT 4: size comparison. -->
       <!-- filename: 20ft-40ft-jobsite-container-size-comparison.jpg -->
       <figure class="uc-img uc-img-wide uc-img-recs" data-img-slot="sizes">
-        <Image loading="eager" class="uc-img-real" src={imgSizes} width={1600} format="webp"
+        <Image loading="eager" class="uc-img-real" src={imgSizes} {...responsiveImage(1600)} format="webp"
           alt="20ft and 40ft shipping containers side by side on a contractor staging lot with doors open" />
         <span class="uc-img-tag m">Photo · 20ft vs 40ft containers on site</span>
       </figure>
@@ -310,7 +311,7 @@ const faqs = [
       <!-- IMAGE SLOT 5: tilt-bed delivery. -->
       <!-- filename: tilt-bed-container-delivery-jobsite.jpg -->
       <figure class="uc-img uc-img-wide" data-img-slot="delivery">
-        <Image loading="eager" class="uc-img-real" src={imgDelivery} width={1600} format="webp"
+        <Image loading="eager" class="uc-img-real" src={imgDelivery} {...responsiveImage(1600)} format="webp"
           alt="Tilt-bed truck delivering a 40ft shipping container onto a construction site with the bed raised" />
         <span class="uc-img-tag m">Photo · Tilt-bed container delivery</span>
       </figure>

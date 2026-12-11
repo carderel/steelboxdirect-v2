@@ -3,6 +3,7 @@ export const prerender = true;
 
 import { getCollection } from 'astro:content';
 import { Image, getImage } from 'astro:assets';
+import { responsiveImage } from '../../lib/images/responsiveImages.mjs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { categoryToSlug, categoryColor, categoryTextColor, formatBlogDate } from '../../lib/blog';
@@ -101,7 +102,7 @@ const breadcrumbs = [
               class="post-hero-img"
               src={heroImg}
               alt={heroAlt}
-              width={1600}
+              {...responsiveImage(1600)}
               format="webp"
               loading="eager"
             />

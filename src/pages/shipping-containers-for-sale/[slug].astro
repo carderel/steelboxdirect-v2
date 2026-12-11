@@ -4,6 +4,10 @@ export const prerender = true;
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CallbackForm from '../../components/CallbackForm.astro';
 import { Image } from 'astro:assets';
+import { responsiveImage } from '../../lib/images/responsiveImages.mjs';
+import still20 from '../../assets/photos/3d/container-20ft-exploded.jpg';
+import still40 from '../../assets/photos/3d/container-40ft-exploded.jpg';
+import still40hc from '../../assets/photos/3d/container-40ft-hc-exploded.jpg';
 import { containers, SPEC_WEIGHT_NOTE } from '../../data/containers';
 import type { Container } from '../../data/containers';
 import { CONDITION } from '../../data/condition';
@@ -82,29 +86,31 @@ const sizeParam = sizeParamFor(c.slug);
 // a 40ft high cube is 45G1 and is not "standard", so neither string can be derived from
 // shortName without a special case. The dimensions block head reads the same two fields, with a
 // fallback to shortName, so a future product with no model still gets a titled block.
-// The still images are all 1376x768, which is why the width/height attributes below are literal.
+// The still images are all 1376x768. Since audit item 14b (2026-12-09) they are astro:assets
+// imports, not /public JPGs: each ships as WebP with a srcset, so a phone stops pulling a 700 to
+// 800 KB JPG. They moved from public/3d/ to src/assets/photos/3d/.
 interface ViewerModel {
   embed: string;
-  still: string;
+  still: ImageMetadata;
   modelLabel: string;
   isoCode: string;
 }
 const VIEWER_MODELS: Record<string, ViewerModel> = {
   '20-foot-shipping-container': {
     embed: '/3d/embed-20ft.html',
-    still: '/3d/container-20ft-exploded.jpg',
+    still: still20,
     modelLabel: '20ft standard',
     isoCode: '22G1',
   },
   '40-foot-shipping-container': {
     embed: '/3d/embed-40ft.html',
-    still: '/3d/container-40ft-exploded.jpg',
+    still: still40,
     modelLabel: '40ft standard',
     isoCode: '42G1',
   },
   '40-foot-high-cube-container': {
     embed: '/3d/embed-40ft-hc.html',
-    still: '/3d/container-40ft-hc-exploded.jpg',
+    still: still40hc,
     modelLabel: '40ft high cube',
     isoCode: '45G1',
   },
@@ -330,7 +336,7 @@ const plateAria = `Side profile of a tilt bed delivery truck carrying a ${c.shor
         {c.heroPhoto && (
           <figure class="listing-media">
             <div class="listing-frame">
-              <Image src={c.heroPhoto.src} alt={c.heroPhoto.alt} width={960} format="webp" loading="eager" fetchpriority="high" />
+              <Image src={c.heroPhoto.src} alt={c.heroPhoto.alt} {...responsiveImage(960)} format="webp" loading="eager" fetchpriority="high" />
             </div>
             {c.heroPhoto.caption && <figcaption class="listing-caption">{c.heroPhoto.caption}</figcaption>}
           </figure>
@@ -496,10 +502,13 @@ const plateAria = `Side profile of a tilt bed delivery truck carrying a ${c.shor
             title={`Interactive 3D model of a ${c.name}`}
             allow="fullscreen"></iframe>
           <div class="viewer-still">
-            <img
+            <!-- Shown only at 768px and below (the iframe takes over above it), so the desktop
+                 sizes entry asks for the smallest file: a hidden image still downloads. -->
+            <Image
               src={viewer.still}
-              width="1376"
-              height="768"
+              {...responsiveImage(1376, '(max-width: 768px) 100vw, 480px')}
+              format="webp"
+              loading="eager"
               decoding="async"
               alt={`Exploded view of a ${c.shortName} shipping container: the roof panel lifted off, the corrugated side walls and cargo doors swung clear, and the steel floor crossmembers under the plywood decking left on the base frame`} />
             <p class="viewer-still-badge">For the interactive version, view on desktop</p>

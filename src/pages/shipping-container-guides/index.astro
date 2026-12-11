@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { Image } from 'astro:assets';
+import { responsiveImage } from '../../lib/images/responsiveImages.mjs';
 import {
   guidesByGroup,
   guideCountWord,
@@ -153,7 +154,7 @@ const faqs = [
           <figure class="rt-fig">
             <Image
               src={lineupPhoto}
-              width={1160}
+              {...responsiveImage(1160)}
               format="webp"
               loading="eager"
               decoding="async"
@@ -189,7 +190,7 @@ const faqs = [
           <figure class="rt-fig">
             <Image
               src={haulPhoto}
-              width={1160}
+              {...responsiveImage(1160)}
               format="webp"
               loading="eager"
               decoding="async"

@@ -6,6 +6,7 @@ import { serializeWithLastmod, routeLastmodIndexPlugin } from './src/lib/seo/sit
 import { sitemapAllowsCategoryUrl } from './src/lib/seo/blogCategoryIndexing.mjs';
 import { supabaseCspIntegration } from './src/lib/aeo/supabaseCspIntegration.mjs';
 import { rehypeEagerImages } from './src/lib/seo/rehypeEagerImages.mjs';
+import { rehypeResponsiveImages } from './src/lib/images/responsiveImages.mjs';
 import { pruneUnreferencedImagesIntegration } from './src/lib/images/pruneUnreferencedImages.mjs';
 
 /**
@@ -46,7 +47,9 @@ export default defineConfig({
   }),
   site: 'https://steelboxdirect.com',
   // No lazy loading anywhere (owner rule): Markdown images default to lazy, this makes them eager.
-  markdown: { rehypePlugins: [rehypeEagerImages] },
+  // rehypeResponsiveImages gives every Markdown body image a srcset capped at 1400 px and a sizes
+  // matching the post column, so phones stop downloading the 2816 px source (audit item 14b).
+  markdown: { rehypePlugins: [rehypeEagerImages, rehypeResponsiveImages] },
   vite: {
     // Serves the sitemap's lastmod index into the page bundle as virtual:route-lastmod-index, so
     // the WebPage node's dateModified (src/lib/schema/buildPageSchema.ts) is resolved from the

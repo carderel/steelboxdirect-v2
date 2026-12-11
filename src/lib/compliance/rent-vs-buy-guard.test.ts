@@ -229,7 +229,9 @@ describe('/container-rent-vs-buy-calculator/ page guards', () => {
     expect(images.length).toBe(4);
     for (const img of images) {
       expect(img).toContain('format="webp"');
-      expect(img).toMatch(/width=\{/);
+      // An explicit size bound: a literal width, or (since audit item 14b, 2026-12-09) the shared
+      // responsiveImage() helper, which sets width plus a srcset capped at 1400 px.
+      expect(img).toMatch(/width=\{|\{\.\.\.responsiveImage\(\d+/);
       expect(img).not.toMatch(/height=/);
       expect(img).toMatch(/alt="[^"]{40,}"/);
     }

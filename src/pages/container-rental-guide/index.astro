@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { Image } from 'astro:assets';
+import { responsiveImage } from '../../lib/images/responsiveImages.mjs';
 import forkPhoto from '../../assets/photos/homeowners/tilt-bed-delivery-residential-driveway.jpg';
 import comparePhoto from '../../assets/photos/homeowners/storage-unit-vs-container-comparison.jpg';
 import conexPhoto from '../../assets/photos/contractors/ground-level-jobsite-container-access.jpg';
@@ -129,7 +130,7 @@ const faqs = [
       <figure class="rr-fig rr-fig-lead">
         <Image
           src={forkPhoto}
-          width={1200}
+          {...responsiveImage(1200)}
           format="webp"
           loading="eager"
           decoding="async"
@@ -392,7 +393,7 @@ const faqs = [
       <figure class="rr-fig rr-fig-dark rr-fig-mid">
         <Image
           src={comparePhoto}
-          width={1200}
+          {...responsiveImage(1200)}
           format="webp"
           loading="eager"
           decoding="async"
@@ -818,7 +819,7 @@ const faqs = [
           <figure class="rr-fig rr-fig-tight">
             <Image
               src={conexPhoto}
-              width={1100}
+              {...responsiveImage(1100)}
               format="webp"
               loading="eager"
               decoding="async"

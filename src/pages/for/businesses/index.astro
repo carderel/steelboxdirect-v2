@@ -3,6 +3,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import { winterNoticeSuffix } from '../../../data/seasonalNotices';
 import { Image } from 'astro:assets';
+import { responsiveImage } from '../../../lib/images/responsiveImages.mjs';
 import { pricing, perSqFt, roundToHalf, asOfLabel } from '../../../data/pricing';
 import { RTO_TERMS, RTO_DOWN_CONDITION, rtoEffectiveDateLabel } from '../../../data/rtoTerms';
 import imgHero from '../../../assets/photos/businesses/40ft-commercial-overflow-container-loading-area.jpg';
@@ -100,7 +101,7 @@ const faqs = [
       <Image
         class="uc-img-real"
         src={imgHero}
-        width={1800}
+        {...responsiveImage(1800)}
         format="webp"
         loading="eager"
         alt="40ft commercial storage container with open doors in a business loading area in Ohio"
@@ -137,7 +138,7 @@ const faqs = [
 
           <!-- IMAGE SLOT 2: forklift access. filename: forklift-pallet-ground-level-container-access.jpg -->
           <figure class="uc-img uc-img-inline" data-img-slot="forklift">
-            <Image loading="eager" class="uc-img-real" src={imgForklift} width={1200} format="webp"
+            <Image loading="eager" class="uc-img-real" src={imgForklift} {...responsiveImage(1200)} format="webp"
               alt="Forklift loading a pallet into a ground-level shipping container through open doors" />
             <span class="uc-img-tag m">Photo · Forklift loading a ground-level container</span>
           </figure>
@@ -225,7 +226,7 @@ const faqs = [
 
       <!-- IMAGE SLOT 3: cost of space. filename: container-interior-pallet-inventory-storage.jpg -->
       <figure class="uc-img uc-img-wide" data-img-slot="cost">
-        <Image loading="eager" class="uc-img-real" src={imgCost} width={1600} format="webp"
+        <Image loading="eager" class="uc-img-real" src={imgCost} {...responsiveImage(1600)} format="webp"
           alt="Interior of a 40ft shipping container holding palletized business inventory storage" />
         <span class="uc-img-tag m">Photo · Container interior with palletized inventory</span>
       </figure>
@@ -243,7 +244,7 @@ const faqs = [
 
       <!-- IMAGE SLOT 4: size comparison. filename: 20ft-40ft-40ftHC-commercial-container-size-comparison.jpg -->
       <figure class="uc-img uc-img-wide uc-img-recs" data-img-slot="sizes">
-        <Image loading="eager" class="uc-img-real" src={imgSizes} width={1600} format="webp"
+        <Image loading="eager" class="uc-img-real" src={imgSizes} {...responsiveImage(1600)} format="webp"
           alt="20ft, 40ft, and 40ft high cube commercial storage containers side by side for size comparison" />
         <span class="uc-img-tag m">Photo · 20ft, 40ft, and 40ft HC containers side by side</span>
       </figure>
@@ -310,7 +311,7 @@ const faqs = [
             {i === 6 && (
               /* IMAGE SLOT 5: security. filename: container-puck-lock-lockbox-security.jpg */
               <figure class="uc-img uc-img-inline uc-img-faq" data-img-slot="security">
-                <Image loading="eager" class="uc-img-real" src={imgSecurity} width={1000} format="webp"
+                <Image loading="eager" class="uc-img-real" src={imgSecurity} {...responsiveImage(1000)} format="webp"
                   alt="Puck lock in recessed lockbox hasp on a steel commercial storage container door" />
                 <span class="uc-img-tag m">Photo · Puck lock in container lockbox</span>
               </figure>

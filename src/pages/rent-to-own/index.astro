@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { winterNoticeSuffix } from '../../data/seasonalNotices';
 import { Image } from 'astro:assets';
+import { responsiveImage } from '../../lib/images/responsiveImages.mjs';
 import { composeRentalStance } from '../../data/rentalStance';
 import { RTO_TERMS, RTO_DOWN_CONDITION, rtoEffectiveDateLabel } from '../../data/rtoTerms';
 import imgHero from '../../assets/photos/rent-to-own/rent-to-own-shipping-container-home-gravel-pad-hero.jpg';
@@ -113,7 +114,7 @@ const faqs: { q: string; a: string; html?: string }[] = [
         yours.
       </p>
       <figure class="rto-fig rto-hero-fig" data-img-slot="hero">
-        <Image class="rto-fig-img" src={imgHero} width={1800} format="webp" loading="eager"
+        <Image class="rto-fig-img" src={imgHero} {...responsiveImage(1800)} format="webp" loading="eager"
           alt="Used wind and water tight shipping container settled on a gravel pad beside a rural workshop at evening, kept as the owner's own storage" />
         <figcaption class="rto-fig-tag m">Photo · A used Wind &amp; Water Tight container on its own gravel pad</figcaption>
       </figure>
@@ -139,7 +140,7 @@ const faqs: { q: string; a: string; html?: string }[] = [
           <p class="step-approval-note">There's no traditional credit check, each application is reviewed by an independent program administrator (not by Steel Box Direct) and the final decision is theirs.</p>
           <div class="step-tag step-tag-soft m">Subject to third-party approval</div>
           <figure class="rto-fig rto-step-fig" data-img-slot="application">
-            <Image loading="eager" class="rto-fig-img" src={imgApplication} width={1000} format="webp"
+            <Image loading="eager" class="rto-fig-img" src={imgApplication} {...responsiveImage(1000)} format="webp"
               alt="Person filling out a rent to own container application on a phone at a kitchen table, with a used shipping container visible outside the window" />
             <figcaption class="rto-fig-tag m">Photo · Applying from the kitchen table</figcaption>
           </figure>
@@ -188,13 +189,13 @@ const faqs: { q: string; a: string; html?: string }[] = [
         </div>
       </div>
       <figure class="rto-fig rto-fig-wide rto-fig-dark" data-img-slot="seasons">
-        <Image loading="eager" class="rto-fig-img" src={imgSeasons} width={1600} format="webp"
+        <Image loading="eager" class="rto-fig-img" src={imgSeasons} {...responsiveImage(1600)} format="webp"
           alt="Used shipping container on a gravel pad in winter snow, shown in the same spot where it stands year round on a rural property" />
         <figcaption class="rto-fig-tag m">Photo · The same spot, month after month</figcaption>
       </figure>
       <p class="rto-term-note m">Every term · no traditional credit check · subject to third-party approval</p>
       <figure class="rto-fig rto-fig-wide rto-fig-dark" data-img-slot="ownership">
-        <Image loading="eager" class="rto-fig-img" src={imgPainting} width={1600} format="webp"
+        <Image loading="eager" class="rto-fig-img" src={imgPainting} {...responsiveImage(1600)} format="webp"
           alt="Hands repainting the corrugated side of a used shipping container on a rural property, the kind of change only an owner would make" />
         <figcaption class="rto-fig-tag m">Photo · Yours to repaint at the end of the term</figcaption>
       </figure>
@@ -299,7 +300,7 @@ const faqs: { q: string; a: string; html?: string }[] = [
       </table>
       <p class="rto-compare-note">Deciding between renting and owning at all, rather than between two ways to own? The rent vs buy calculator totals a rental over the months you need it and shows <a href="/container-rent-vs-buy-calculator/">what renting would have cost by then</a>.</p>
       <figure class="rto-fig rto-fig-wide" data-img-slot="comparison">
-        <Image loading="eager" class="rto-fig-img" src={imgComparison} width={1600} format="webp"
+        <Image loading="eager" class="rto-fig-img" src={imgComparison} {...responsiveImage(1600)} format="webp"
           alt="Used shipping container on a private gravel pad in the foreground with a row of self-storage unit doors visible in the distance" />
         <figcaption class="rto-fig-tag m">Photo · A container on your property, self-storage across the road</figcaption>
       </figure>
@@ -346,7 +347,7 @@ const faqs: { q: string; a: string; html?: string }[] = [
         ))}
       </div>
       <figure class="rto-fig rto-fig-wide" data-img-slot="lockup">
-        <Image loading="eager" class="rto-fig-img" src={imgLocking} width={1600} format="webp"
+        <Image loading="eager" class="rto-fig-img" src={imgLocking} {...responsiveImage(1600)} format="webp"
           alt="Hands closing the door handles and padlock on a used wind and water tight shipping container at dusk on a gravel drive" />
         <figcaption class="rto-fig-tag m">Photo · Locking up your own box at the end of the day</figcaption>
       </figure>
