@@ -41,7 +41,7 @@ export const stateContent: Record<string, StateContent> = {
     paragraphs: [
       'We stock used 20ft, 40ft and 40ft High Cube containers, all Wind and Water Tight. A 10ft is a special request, and so is a new or Cargo Worthy unit. Ask on the quote form and we will tell you what we can find.',
       'Start with your ZIP. Our [price tool](/price/) shows the average starting price for each size we stock, delivered to that ZIP. Your quote may be more or less. If you would rather have someone look at your site first, use the [quote form](/quote/).',
-      `Plan the ground before you plan the date. The truck needs a long, straight, firm approach, and the box needs a level spot that stays out of standing water. Gravel is the surest base. A yard that holds a truck in August can rut in March. ${DELIVERY_LINE}`,
+      'Plan the ground before you plan the date. The truck needs a long, straight, firm approach, and the box needs a level spot that stays out of standing water. Gravel is the surest base. A yard that holds a truck in August can rut in March.',
       'East of Cleveland, Lake and Geauga counties sit in the lake-effect snow belt. If your site is there, leave some slack in a winter plan.',
     ],
     faqs: [
@@ -102,7 +102,7 @@ export const stateContent: Record<string, StateContent> = {
     faqs: [
       {
         q: 'Do you deliver shipping containers to Northern Kentucky?',
-        a: `Yes. Boone, Kenton and Campbell counties are part of our Cincinnati delivery area, across the Ohio River from the city. Delivery is priced by distance to your site, so enter your ZIP on our price tool or send a quote request. ${DELIVERY_LINE}`,
+        a: 'Yes. Boone, Kenton and Campbell counties are part of our Cincinnati delivery area, across the Ohio River from the city. Delivery is priced by distance to your site, so enter your ZIP on our price tool or send a quote request.',
       },
       {
         q: 'Where should a container go on a Kentucky property with sinkholes?',
@@ -125,12 +125,12 @@ export const stateContent: Record<string, StateContent> = {
       'Our home region reaches into western West Virginia, centered on Huntington and the [tri-state counties around it](/locations/west-virginia/huntington-shipping-containers/). Elsewhere in the state, enter your ZIP on the quote form and we will tell you what we can get to you. The sizes we stock are the used 20ft, the 40ft and the 40ft High Cube.',
       'In West Virginia the road in matters as much as the spot. Steep grades, switchbacks and narrow hollow roads can rule out a standard tilt-bed delivery, and a crane-set may still work. Send photos of the road in, the driveway and the spot with your quote request.',
       "On many hillside lots the flat ground is down by the creek, and that ground may sit in a mapped flood zone. Look your address up on the state's [WV Flood Tool](https://mapwv.gov/flood/) before you pick a spot, and ask your local floodplain manager what applies. Confirming that is the buyer's responsibility.",
-      `Enter a West Virginia ZIP on our [price tool](/price/) to see the average starting price for each size we stock, delivered there. Your quote may be more or less. ${DELIVERY_LINE}`,
+      'Enter a West Virginia ZIP on our [price tool](/price/) to see the average starting price for each size we stock, delivered there. Your quote may be more or less.',
     ],
     faqs: [
       {
         q: 'Do you deliver shipping containers everywhere in West Virginia?',
-        a: `Our home delivery region covers western West Virginia around Huntington, including Cabell, Wayne, Putnam and Lincoln counties. For the rest of the state, send your ZIP through the quote form and we will tell you what we can get to you and when. ${DELIVERY_LINE}`,
+        a: 'Our home delivery region covers western West Virginia around Huntington, including Cabell, Wayne, Putnam and Lincoln counties. For the rest of the state, send your ZIP through the quote form and we will tell you what we can get to you and when.',
       },
       {
         q: 'Can a container truck get up a steep or winding driveway?',
