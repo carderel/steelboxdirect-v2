@@ -7,6 +7,16 @@ import { containerBySlug, CONTAINER_SLUGS, interiorFloorSqFt, formatSqFt } from 
 // ~320 sq ft, the outside footprint, with nothing saying so.
 const floor20 = formatSqFt(interiorFloorSqFt(containerBySlug(CONTAINER_SLUGS['20ft'])));
 const floor40 = formatSqFt(interiorFloorSqFt(containerBySlug(CONTAINER_SLUGS['40ft'])));
+
+// Door openings for the help copy below, read from src/data/containers.ts, never typed. The copy
+// says one value covers "a 20ft or 40ft standard", which is only true while the two records agree,
+// so the build fails if they ever diverge rather than publishing a wrong door size.
+const doorStd = containerBySlug(CONTAINER_SLUGS['20ft']).specs.doorOpening;
+const door40 = containerBySlug(CONTAINER_SLUGS['40ft']).specs.doorOpening;
+const doorHC = containerBySlug(CONTAINER_SLUGS['40ftHC']).specs.doorOpening;
+if (doorStd !== door40) {
+  throw new Error(`calculator help copy: 20ft door (${doorStd}) and 40ft door (${door40}) differ; the shared door sentence must be rewritten`);
+}
 ---
 
 <BaseLayout
@@ -57,11 +67,46 @@ const floor40 = formatSqFt(interiorFloorSqFt(containerBySlug(CONTAINER_SLUGS['40
     </div>
   </section>
 
-  {/* COPY SLOT (audit item 12, 2026-12-09). Tool-specific guidance (how the calculator decides, when
-      to override it, a door and clearance callout drawn from src/data/containers.ts, one link to
-      /size/) is being drafted separately and goes HERE, below the calculator, which stays first in
-      <main>. It needs the fact-check gate and a ledger entry before it ships. Not a size guide:
-      /size/ and the 20ft vs 40ft post already cover that, and a third copy would cannibalize them. */}
+  {/* HELP COPY (audit item 12, 2026-12-09; Release 2 copy 2026-12-11). Fact-checked; ledger entry
+      size/calculator 2026-12-11. Explains the tool, below it; the calculator stays first in <main>.
+      Not a size guide: /size/ and the 20ft vs 40ft post already cover that. The "Reading the result"
+      paragraph describes calculateSize() in SizeCalculator.tsx as it is today; if that logic changes,
+      this paragraph must change with it. */}
+  <section class="calc-help">
+    <div class="wrap">
+      <div class="calc_help_body">
+        <h2>Getting a useful answer from the calculator</h2>
+        <p>
+          The calculator asks what you are storing and roughly how much, then suggests one size. Treat
+          it as a starting point. Five minutes with a tape measure makes it a better one.
+        </p>
+
+        <h3>Measure before you answer</h3>
+        <ul>
+          <li><strong>Your biggest single item:</strong> length, width and height.</li>
+          <li><strong>The door, not just the box.</strong> The door opening is {doorStd} on a 20ft or 40ft standard and {doorHC} on a High Cube. An item that fits the box but not the door does not go in.</li>
+          <li><strong>Anything that has to stand tall,</strong> like shelving to the roof or a machine with a raised roll bar. That is what the extra height checkbox is for.</li>
+        </ul>
+
+        <h3>Reading the result</h3>
+        <p>
+          The quantity you pick does most of the work. A small load points to a 20ft; medium and large
+          point to a 40ft. Ticking extra height moves a medium or large load to the 40ft High Cube. With
+          a small load it stays at 20ft, because the High Cube we stock is a 40ft.
+        </p>
+        <p>
+          The dimensions on the result card are outside measurements. The floor you can actually use is
+          a little smaller; the quick reference on this page lists it.
+        </p>
+        <p>
+          Stuck between two answers? Run it again with the other quantity and compare. Then check your
+          site. A longer box needs a longer straight run for the truck, so read the
+          <a href="/delivery/">delivery requirements</a> before you settle on a 40ft. When you are ready,
+          the quote button carries your size into the form.
+        </p>
+      </div>
+    </div>
+  </section>
 
   <style>
     .guide-header {
@@ -127,9 +172,20 @@ const floor40 = formatSqFt(interiorFloorSqFt(containerBySlug(CONTAINER_SLUGS['40
     .cta-card h3 { font-family: var(--narrow); font-size: 24px; text-transform: uppercase; margin-top: 1.33em; margin-bottom: 8px; }
     .cta-card p { font-size: 15px; margin-bottom: 20px; }
 
+    .calc-help { padding: 64px 0 72px; background: white; border-top: 1.5px solid rgba(11,15,26,.1); }
+    .calc_help_body { max-width: 780px; }
+    .calc_help_body h2 { font-family: var(--narrow); font-weight: 700; font-size: clamp(28px, 4vw, 40px); text-transform: uppercase; letter-spacing: -.01em; line-height: 1; margin: 0 0 20px; }
+    .calc_help_body h3 { font-family: var(--narrow); font-weight: 700; font-size: 22px; text-transform: uppercase; margin: 32px 0 12px; }
+    .calc_help_body p { font-size: 17px; line-height: 1.6; margin: 0 0 16px; }
+    .calc_help_body ul { margin: 0 0 16px; padding-left: 20px; }
+    .calc_help_body li { font-size: 17px; line-height: 1.6; margin-bottom: 10px; }
+    .calc_help_body a { border-bottom: 2px solid var(--yellow); font-weight: 600; }
+    .calc_help_body a:hover { background: var(--yellow); }
+
     @media (max-width: 960px) {
       .row { grid-template-columns: 1fr; gap: 48px; }
       .calculator-card { padding: 24px; }
+      .calc-help { padding: 48px 0; }
     }
   </style>
 </BaseLayout>
