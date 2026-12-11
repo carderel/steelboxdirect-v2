@@ -1,5 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { supabase, type Lead } from '../lib/supabase';
+import { quantityLabel, leadSizeDisplay, leadBulkDetails } from '../lib/quote-quantity';
+import LeadEmailPanel from './LeadEmailPanel';
+import AdminNav from './AdminNav';
+import { useAdminRole } from './useAdminRole';
+import { canEditLeads, canSendLeadEmail } from '../lib/admin-roles';
+
+const STATUS_LABELS: Record<string, string> = { new: 'New', contacted: 'Contacted', quoted: 'Quoted', won: 'Won (Sale)', lost: 'Lost' };
+const LOST_LABELS: Record<string, string> = {
+  price: 'Price', timing: 'Timing', competitor: 'Competitor', unqualified: 'Unqualified',
+  no_response: 'No Response', spam: 'Spam', scammer: 'Scammer', other: 'Other',
+};
 
 export default function AdminDashboard() {
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -7,6 +18,10 @@ export default function AdminDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [saving, setSaving] = useState(false);
+  const { role, email: myEmail, loading: roleLoading } = useAdminRole();
+  // Hides controls only; RLS and the send endpoint enforce the same rules.
+  const canEdit = canEditLeads(role);
+  const canEmail = canSendLeadEmail(role);
 
   useEffect(() => {
     fetchLeads();
@@ -56,20 +71,29 @@ export default function AdminDashboard() {
     window.location.href = '/admin/login';
   }
 
-  if (loading) return <div className="admin-loading">Loading leads...</div>;
+  if (loading || roleLoading) return <div className="admin-loading">Loading leads...</div>;
   if (error) return <div className="admin-error">Error: {error}</div>;
 
   return (
     <div className="admin-dashboard">
       <header className="admin-header">
         <div className="admin-header-inner">
-          <h2>Leads Pipeline</h2>
+          <div className="admin-title">
+            <h2>Leads Pipeline</h2>
+            <AdminNav current="dashboard" role={role} email={myEmail} />
+          </div>
           <div className="admin-actions">
             <button onClick={fetchLeads} className="btn-small">Refresh</button>
             <button onClick={handleLogout} className="btn-small btn-ghost">Logout</button>
           </div>
         </div>
       </header>
+
+      {!role && (
+        <p className="admin-no-role" role="alert">
+          Your account has no access level, so no leads are shown. Ask the owner to set one on the Users page.
+        </p>
+      )}
 
       <div className="admin-layout">
         <aside className="leads-list">
@@ -88,7 +112,7 @@ export default function AdminDashboard() {
                   <span className="lead-score">{lead.lead_score}</span>
                 </div>
                 <div className="lead-card-meta">
-                  <span>{lead.size_preference}</span> · <span>{lead.delivery_zip}</span>
+                  <span>{lead.quantity && lead.quantity !== '1' ? `${quantityLabel(lead.quantity)}: ` : ''}{leadSizeDisplay(lead)}</span> · <span>{lead.delivery_zip}</span>
                 </div>
                 <div className="lead-card-date">
                   {new Date(lead.created_at).toLocaleDateString()}
@@ -116,7 +140,9 @@ export default function AdminDashboard() {
                 <section className="detail-block">
                   <h3>Decisions</h3>
                   <div className="specs">
-                    <div className="spec"><span>Size:</span> <strong>{selectedLead.size_preference}</strong></div>
+                    {selectedLead.quantity ? <div className="spec"><span>Quantity:</span> <strong>{quantityLabel(selectedLead.quantity)}</strong></div> : null}
+                    <div className="spec"><span>Size:</span> <strong>{leadSizeDisplay(selectedLead)}</strong></div>
+                    {leadBulkDetails(selectedLead) ? <div className="spec"><span>Bulk details:</span> <strong>{leadBulkDetails(selectedLead)}</strong></div> : null}
                     <div className="spec"><span>Condition:</span> <strong>{selectedLead.condition_preference}</strong></div>
                     <div className="spec"><span>Use:</span> <strong>{selectedLead.primary_use}</strong></div>
                     <div className="spec"><span>Timeline:</span> <strong>{selectedLead.timeline}</strong></div>
@@ -148,6 +174,24 @@ export default function AdminDashboard() {
                   </div>
                 </section>
 
+                <LeadEmailPanel key={selectedLead.id} lead={selectedLead} canSend={canEmail} />
+
+                {!canEdit ? (
+                  <section className="detail-block wide admin-edit admin-readonly">
+                    <h3>Seller Management (read-only)</h3>
+                    <div className="specs">
+                      <div className="spec"><span>Lead Status:</span> <strong>{STATUS_LABELS[selectedLead.status] || selectedLead.status}</strong></div>
+                      {selectedLead.status === 'won' && (
+                        <div className="spec"><span>Sale Amount:</span> <strong>{selectedLead.sale_amount != null ? `$${selectedLead.sale_amount}` : 'Not set'}</strong></div>
+                      )}
+                      {selectedLead.status === 'lost' && (
+                        <div className="spec"><span>Reason Lost:</span> <strong>{selectedLead.lost_reason ? LOST_LABELS[selectedLead.lost_reason] || selectedLead.lost_reason : 'Not set'}</strong></div>
+                      )}
+                    </div>
+                    <h3 className="readonly-notes-hd">Internal Seller Notes</h3>
+                    <p className="notes-box">{selectedLead.seller_notes || 'No internal notes.'}</p>
+                  </section>
+                ) : (
                 <section className="detail-block wide admin-edit">
                   <h3>Seller Management</h3>
                   <div className="admin-form">
@@ -194,7 +238,7 @@ export default function AdminDashboard() {
                         <label>Reason Lost</label>
                         <select 
                           value={selectedLead.lost_reason || ''} 
-                          onChange={(e) => updateLeadStatus(selectedLead.id, { lost_reason: e.target.value as any })}
+                          onChange={(e) => updateLeadStatus(selectedLead.id, { lost_reason: (e.target.value || null) as any })}
                           disabled={saving}
                         >
                           <option value="">Select reason...</option>
@@ -203,12 +247,15 @@ export default function AdminDashboard() {
                           <option value="competitor">Competitor</option>
                           <option value="unqualified">Unqualified</option>
                           <option value="no_response">No Response</option>
+                          <option value="spam">Spam</option>
+                          <option value="scammer">Scammer</option>
                           <option value="other">Other</option>
                         </select>
                       </div>
                     )}
                   </div>
                 </section>
+                )}
               </div>
             </div>
           ) : (
@@ -225,6 +272,13 @@ export default function AdminDashboard() {
         .admin-header { border-bottom: 2px solid var(--ink); padding: 16px 24px; background: var(--cream); }
         .admin-header-inner { display: flex; justify-content: space-between; align-items: center; }
         .admin-header h2 { font-family: var(--narrow); text-transform: uppercase; margin: 0; font-size: 20px; }
+        .admin-title { display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap; }
+        .admin-nav { display: flex; gap: 16px; }
+        .admin-no-role { margin: 0; padding: 12px 24px; background: rgba(200,0,0,.06); color: #b42318; border-bottom: 1.5px solid #b42318; font-size: 14px; }
+        .readonly-notes-hd { margin-top: 24px !important; }
+        .admin-nav a { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; color: var(--ink); border-bottom: 1.5px solid transparent; padding-bottom: 2px; }
+        .admin-nav a:hover { border-bottom-color: var(--ink); }
+        .admin-nav a[aria-current="page"] { border-bottom-color: var(--ink); font-weight: 700; }
         
         .admin-layout { display: flex; flex: 1; overflow: hidden; }
         
@@ -272,6 +326,26 @@ export default function AdminDashboard() {
         .empty-state { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: .2; }
         .empty-state svg { width: 64px; height: 64px; stroke: var(--ink); stroke-width: 1; fill: none; margin-bottom: 16px; }
         
+        .lead-email-form { display: flex; flex-direction: column; gap: 16px; }
+        .lead-email-form input[disabled] { background: var(--cream); color: var(--ink); }
+        .lead-email-form textarea { font-family: inherit; line-height: 1.5; resize: vertical; }
+        .lead-email-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .lead-email-actions .btn-small { padding: 10px 18px; font-size: 13px; }
+        .btn-small:disabled { opacity: .5; cursor: not-allowed; }
+        .lead-email-result { margin: 0; font-size: 13px; padding: 8px 12px; border: 1.5px solid var(--ink); }
+        .lead-email-result.ok { background: rgba(0,128,0,.08); border-color: #1a7f37; color: #1a7f37; }
+        .lead-email-result.dry { background: rgba(255,211,0,.25); }
+        .lead-email-result.err { background: rgba(200,0,0,.06); border-color: #b42318; color: #b42318; }
+        .lead-email-history-hd { margin-top: 32px !important; }
+        .lead-email-empty { font-size: 13px; opacity: .6; margin: 0; }
+        .lead-email-history { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .lead-email-history th { font-family: var(--mono); font-size: 10px; text-transform: uppercase; text-align: left; opacity: .6; padding: 6px 8px; border-bottom: 1.5px solid var(--ink); }
+        .lead-email-history td { padding: 8px; border-bottom: 1px solid rgba(11,15,26,.1); vertical-align: top; }
+        .email-status { font-family: var(--mono); font-size: 10px; text-transform: uppercase; font-weight: 700; padding: 2px 6px; border: 1.5px solid var(--ink); white-space: nowrap; }
+        .email-status.sent { background: #1a7f37; border-color: #1a7f37; color: white; }
+        .email-status.failed { background: #b42318; border-color: #b42318; color: white; }
+        .email-status.dry_run { background: var(--yellow); }
+
         .btn-small { padding: 6px 12px; font-size: 12px; background: var(--ink); color: var(--yellow); border: none; font-family: var(--narrow); font-weight: 700; text-transform: uppercase; cursor: pointer; }
       `}</style>
     </div>
