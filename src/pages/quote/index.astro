@@ -191,6 +191,7 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
             </div>
 
             <div class="form-submit quote_submit">
+              <div id="quote-error" class="quote_error" role="alert" hidden></div>
               <button type="submit" class="btn quote_submit_btn">Request My Quote <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>
               <p class="m" style="margin-top: 20px; opacity: .5; text-align: center;">Response within 4 business hours · No obligation</p>
             </div>
@@ -234,6 +235,8 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
     import { formatForSubmission, clearAttribution, getAttributionData } from '../../lib/attribution';
     import { exceedsRtoQuantity } from '../../lib/rto-eligibility';
     import { quoteZipFromParam } from '../../lib/quote-handoff';
+    import { quoteErrorFor } from '../../lib/quote-form-error';
+    import { PHONE_DISPLAY, PHONE_TEL_HREF } from '../../data/contact';
 
     const urlParams = new URLSearchParams(window.location.search);
     const sizeFromUrl = urlParams.get('size');
@@ -277,10 +280,36 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
 
     const form = document.getElementById('quote-form') as HTMLFormElement;
     const successMessage = document.getElementById('form-success');
+    const errorBox = document.getElementById('quote-error');
+
+    // Inline error above the submit button (F4; replaces the old browser pop-ups). Built with text nodes, never
+    // innerHTML, because the message can be the server's words. The phone number becomes a tap-to-call link.
+    function showQuoteError({ message, field }: { message: string; field: string | null }) {
+      if (!errorBox) return;
+      errorBox.replaceChildren();
+      const at = message.indexOf(PHONE_DISPLAY);
+      if (at === -1) {
+        errorBox.textContent = message;
+      } else {
+        const link = document.createElement('a');
+        link.href = PHONE_TEL_HREF;
+        link.textContent = PHONE_DISPLAY;
+        errorBox.append(message.slice(0, at), link, message.slice(at + PHONE_DISPLAY.length));
+      }
+      errorBox.hidden = false;
+      const target = field ? form.querySelector<HTMLElement>(`#${field}`) : null;
+      if (target && typeof target.focus === 'function') target.focus();
+    }
+    function hideQuoteError() {
+      if (!errorBox) return;
+      errorBox.hidden = true;
+      errorBox.replaceChildren();
+    }
 
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitButton = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+      hideQuoteError();
       submitButton.disabled = true;
       submitButton.textContent = 'Submitting...';
 
@@ -323,17 +352,17 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
           }
           clearAttribution();
         } else {
-          // Show the server's own message (e.g. the 400 for a phone Doug cannot dial); fall back
-          // to the generic line when the body has none.
+          // The server's own message for a 400 (e.g. a phone Doug cannot dial, focused for the fix)
+          // or a 429 (it names the phone number); the fallback with the phone number otherwise.
           const result = await response.json().catch(() => ({} as any));
-          alert(typeof result.error === 'string' && response.status === 400 ? result.error : 'Something went wrong. Please try again.');
           submitButton.disabled = false;
           submitButton.textContent = 'Request My Quote';
+          showQuoteError(quoteErrorFor(response.status, result));
         }
       } catch (err) {
-        alert('Something went wrong. Please try again.');
         submitButton.disabled = false;
         submitButton.textContent = 'Request My Quote';
+        showQuoteError(quoteErrorFor(null, null));
       }
     });
   </script>
@@ -479,6 +508,9 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
       margin: 0;
     }
 
+    .quote_error { border-left: 4px solid var(--ink); padding: 14px 16px; background: var(--cream); font-size: 15px; line-height: 1.5; margin-bottom: 16px; }
+    /* :global because the link is created by the script, so it carries no scope attribute. */
+    .quote_error :global(a) { font-weight: 700; border-bottom: 2px solid var(--yellow); color: inherit; white-space: nowrap; }
     .quote_hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 
     .success-message {
