@@ -1,0 +1,81 @@
+---
+// ZIP PRICE BOX (audit item 5a, 2026-12-09).
+//
+// A plain GET form to /price/, the same two fields /price/ itself takes (?zip= and ?size=), so the
+// visitor lands on their delivered price with one tap. No client script, no lazy loading, no
+// widget: the browser builds the URL. /price/ does all validation and every price render, with its
+// own dated figures and disclaimer, so this box never prints a dollar figure and needs no pricing
+// import at all.
+//
+// Several boxes can sit on one page, so every id carries the `id` prop.
+import { SIZE_OPTIONS, ZIP_COVERAGE_NOTE } from '../lib/pricing/zipPrice';
+
+interface Props {
+  /** Unique per page: prefixes the input ids so labels stay tied to their own field. */
+  id: string;
+  /** Preselected size, a /price/ size value: '20', '40' or '40hc'. Empty means all sizes. */
+  size?: string;
+  /** 'light' on cream or white bands, 'dark' on the ink band. */
+  tone?: 'light' | 'dark';
+}
+
+const { id, size = '', tone = 'light' } = Astro.props;
+const zipId = `${id}-zip`;
+const sizeId = `${id}-size`;
+const noteId = `${id}-note`;
+---
+
+<form class:list={['zpb', `zpb_${tone}`]} method="get" action="/price/" aria-describedby={noteId}>
+  <p class="zpb_label">Check your price by ZIP</p>
+  <div class="zpb_row">
+    <div class="zpb_field">
+      <label class="zpb_field_label" for={zipId}>Delivery ZIP</label>
+      <input
+        class="zpb_input"
+        id={zipId}
+        name="zip"
+        type="text"
+        inputmode="numeric"
+        pattern="[0-9]{5}"
+        maxlength="5"
+        autocomplete="postal-code"
+        placeholder="e.g. 45202"
+        required
+      />
+    </div>
+    <div class="zpb_field">
+      <label class="zpb_field_label" for={sizeId}>Size</label>
+      <select class="zpb_input" id={sizeId} name="size">
+        {SIZE_OPTIONS.map((o) => (
+          <option value={o.value} selected={o.value === size}>{o.label}</option>
+        ))}
+      </select>
+    </div>
+    <button class="btn zpb_submit" type="submit">Show my price</button>
+  </div>
+  <p class="zpb_note" id={noteId}>{ZIP_COVERAGE_NOTE}</p>
+</form>
+
+<style>
+  .zpb { border: 2.5px solid var(--ink); background: white; color: var(--ink); padding: 24px 28px; max-width: 760px; box-shadow: 8px 8px 0 var(--yellow); }
+  .zpb_dark { border-color: var(--c1-size); background: var(--ink); color: var(--cream); box-shadow: none; border-left-width: 8px; }
+  .zpb_label { font-family: var(--narrow); font-weight: 700; font-size: 24px; line-height: 1.1; text-transform: uppercase; letter-spacing: -.01em; margin: 0 0 16px; }
+  .zpb_dark .zpb_label { color: var(--c1-size); }
+  .zpb_row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+  .zpb_field { display: flex; flex-direction: column; gap: 6px; }
+  .zpb_field_label { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+  .zpb_input { font-family: var(--narrow); font-weight: 700; font-size: 20px; padding: 12px 14px; border: 2.5px solid var(--ink); background: var(--cream); color: var(--ink); min-width: 160px; border-radius: 0; }
+  .zpb_input:focus { outline: 3px solid var(--yellow); outline-offset: 0; }
+  .zpb_dark .zpb_input { border-color: var(--cream); }
+  .zpb_submit { padding: 14px 22px; }
+  .zpb_dark .zpb_submit { background: var(--c1-size); color: var(--ink); border-color: var(--c1-size); }
+  .zpb_dark .zpb_submit:hover { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+  .zpb_note { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; line-height: 1.5; margin: 14px 0 0; opacity: .75; }
+
+  @media (max-width: 720px) {
+    .zpb { padding: 20px; box-shadow: 4px 4px 0 var(--yellow); }
+    .zpb_dark { box-shadow: none; }
+    .zpb_row { flex-direction: column; align-items: stretch; }
+    .zpb_input { min-width: 0; width: 100%; }
+  }
+</style>

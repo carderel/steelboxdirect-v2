@@ -1,6 +1,7 @@
 ---
 import { pricing, formatPrice, asOfLabel, nationalPriceLabel, hcBelowStandard } from '../../data/pricing';
 import { winterDeliveryNotice } from '../../data/seasonalNotices';
+import ZipPriceBox from '../ZipPriceBox.astro';
 
 const p20 = pricing['20ftCargo'];
 const p40 = pricing['40ftStandard'];
@@ -23,6 +24,12 @@ const p40hc = pricing['40ftStandardHC'];
 
     <div class="price-disclaimer" role="note">
       <p><strong>These are average starting prices, not quotes.</strong> What you pay can land above or below; it depends mostly on how far we deliver and current market supply. We'll give you a real, all-in number when you <a href="/quote/">request a quote</a>. <em>(Average as of {asOfLabel}.)</em></p>
+    </div>
+
+    <!-- The averages above are national; the delivered price for one address is on /price/.
+         Plain GET form, no figure printed here (audit item 5a). -->
+    <div class="zip-box-slot">
+      <ZipPriceBox id="home-zip" tone="dark" />
     </div>
 
     <p class="state-line">Local pages by state: <a href="/locations/ohio/">Ohio</a>, <a href="/locations/indiana/">Indiana</a>, <a href="/locations/kentucky/">Kentucky</a>, <a href="/locations/west-virginia/">West Virginia</a>, or <a href="/locations/">all our state pages</a>.</p>
@@ -88,6 +95,7 @@ const p40hc = pricing['40ftStandardHC'];
   .price .rto-line{font-family:var(--mono);font-size:13px;letter-spacing:.04em;text-transform:uppercase;line-height:1.6;margin:0 0 24px;max-width:640px;opacity:.85}
   .price .rto-line a{color:var(--c1-size);border-bottom:1.5px solid currentColor;font-weight:700}
   .price-disclaimer{border:2px solid var(--c1-size);border-left-width:8px;background:rgba(246,241,231,.06);padding:20px 24px;margin:0 0 24px;max-width:760px}
+  .price .zip-box-slot{margin:0 0 32px}
   .price .state-line{font-family:var(--mono);font-size:13px;letter-spacing:.04em;text-transform:uppercase;line-height:1.8;margin:0 0 56px;max-width:760px;opacity:.85}
   .price .state-line a{color:var(--c1-size);border-bottom:1.5px solid currentColor;font-weight:700}
   .price-disclaimer p{font-size:16px;line-height:1.6;margin:0}

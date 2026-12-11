@@ -52,6 +52,20 @@ export const SIZE_PARAM: Record<string, ZipSku> = {
   '40hc': '40ftStandardHC',
 };
 
+/**
+ * The size choices on every ZIP price form: /price/ itself and the ZipPriceBox component that sends
+ * visitors there from other pages. The empty value means all sizes. Values are SIZE_PARAM keys.
+ */
+export const SIZE_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'All sizes' },
+  { value: '20', label: '20ft' },
+  { value: '40', label: '40ft standard' },
+  { value: '40hc', label: '40ft high cube' },
+];
+
+/** The coverage line under every ZIP price form, the sentence /price/ already published. */
+export const ZIP_COVERAGE_NOTE = 'Instant prices cover ZIP codes in Ohio, Indiana, Kentucky and West Virginia.';
+
 /** Display wording per size, the same words the city page price lines use. */
 export const SIZE_LABEL: Record<ZipSku, string> = {
   '20ftCargo': '20ft',

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ZipPriceBox from '../../components/ZipPriceBox.astro';
 import { containers, SPEC_WEIGHT_NOTE } from '../../data/containers';
 import { CONDITION } from '../../data/condition';
 import { winterNoticeSuffix } from '../../data/seasonalNotices';
@@ -102,6 +103,10 @@ const faqs: { q: string; a: string; html?: string }[] = [
         )}
         <p class="hub-disclaimer-note">Not sure buying is the right shape yet? The rent vs buy calculator works out <a href="/container-rent-vs-buy-calculator/">how that compares to renting</a> over the number of months you actually need it.</p>
         <p class="hub-disclaimer-note">Prices vary by metro, and we publish a dated delivered figure for each one we serve: <a href="/locations/">see the delivered price in your city</a>, or browse by state: <a href="/locations/ohio/">Ohio</a>, <a href="/locations/indiana/">Indiana</a>, <a href="/locations/kentucky/">Kentucky</a>, <a href="/locations/west-virginia/">West Virginia</a>.</p>
+      </div>
+      <!-- Delivered price for one address: a plain GET form to /price/ (audit item 5a). -->
+      <div class="hub-zip">
+        <ZipPriceBox id="hub-zip" />
       </div>
     </div>
   </section>
@@ -247,6 +252,9 @@ const faqs: { q: string; a: string; html?: string }[] = [
   .pc-price { font-family: var(--narrow); font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -.02em; margin-top: 8px; }
   .pc-price span { display: block; font-family: var(--mono); font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; opacity: .55; margin-top: 8px; }
   .pc-tag { font-size: 15px; opacity: .75; line-height: 1.5; flex: 1; margin: 8px 0 0; }
+
+  /* ZIP PRICE BOX */
+  .hub-zip { margin-top: 40px; }
 
   /* PRICE DISCLAIMER */
   .hub-disclaimer { margin-top: 40px; max-width: 820px; border: 2px solid var(--ink); border-left-width: 8px; background: white; padding: 20px 24px; }

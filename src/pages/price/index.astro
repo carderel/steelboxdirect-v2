@@ -39,7 +39,9 @@ import {
   PRICE_DISCLAIMER,
   SIZE_LABEL,
   SIZE_PAGE,
+  SIZE_OPTIONS,
   SIZE_PARAM,
+  ZIP_COVERAGE_NOTE,
   cacheFromRuntime,
   dateLabel,
   guessZipFromCf,
@@ -131,12 +133,7 @@ if (rawZip !== null) {
 }
 Astro.response.headers.set('Cache-Control', cacheControl);
 
-const sizeOptions: { value: string; label: string }[] = [
-  { value: '', label: 'All sizes' },
-  { value: '20', label: '20ft' },
-  { value: '40', label: '40ft standard' },
-  { value: '40hc', label: '40ft high cube' },
-];
+const sizeOptions = SIZE_OPTIONS;
 const inputZip = zip || (view === 'invalid' ? (rawZip ?? '').slice(0, 10) : '');
 // Every quote link on this page carries the ZIP being priced and the chosen size, mapped to the
 // /quote/ form's own values, so the visitor does not type them twice (audit item 6, 2026-12-09).
@@ -194,7 +191,7 @@ const quoteHref = quoteHrefFromPrice({ zip: zip || null, priceSize: rawSize });
         </div>
         <button class="btn zp_form_submit" type="submit">Show my price</button>
       </form>
-      <p class="zp_form_note">Instant prices cover ZIP codes in Ohio, Indiana, Kentucky and West Virginia.</p>
+      <p class="zp_form_note">{ZIP_COVERAGE_NOTE}</p>
     </div>
   </section>
 
