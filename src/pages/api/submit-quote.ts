@@ -80,6 +80,7 @@ function getResend(): Resend {
 }
 
 let warnedNoSupabase = false;
+let warnedBadSupabase = false;
 
 // Aborts the underlying HTTP request, so a hanging database does not keep a socket open after
 // withDeadline below has given up on it. A caller-supplied signal is left alone.
@@ -97,10 +98,21 @@ function getSupabase(): Db | null {
     }
     return null;
   }
-  return createClient(supabaseUrl, supabaseKey, {
-    auth: { persistSession: false },
-    global: { fetch: timeoutFetch },
-  });
+  // createClient throws on a URL that is not http(s) (e.g. a placeholder like "disabled"). That
+  // throw used to escape as a 500 with no email; now it is the same email-only path as a missing
+  // variable. The URL itself is never logged.
+  try {
+    return createClient(supabaseUrl, supabaseKey, {
+      auth: { persistSession: false },
+      global: { fetch: timeoutFetch },
+    });
+  } catch (e: any) {
+    if (!warnedBadSupabase) {
+      console.error(`API: Supabase client could not be created (${e?.message || e}); leads go by email only, flagged [ACTION NEEDED].`);
+      warnedBadSupabase = true;
+    }
+    return null;
+  }
 }
 
 /**
@@ -426,9 +438,17 @@ export function subjectSizePart(data: QuoteFormData): string {
   return data.size_preference;
 }
 
+/**
+ * For email subjects: CR/LF collapsed to one space, so a hand-built body can never split a subject
+ * across header lines. Applied to every buyer-supplied value that reaches a subject.
+ */
+export function oneLine(v: unknown): string {
+  return String(v ?? '').replace(/[\r\n]+/g, ' ');
+}
+
 /** The seller email subject. Both prefixes are independent and can stack. */
 export function sellerSubject(data: QuoteFormData, score: number, dbSaved: boolean): string {
-  return `${dbSaved ? '' : '[ACTION NEEDED] '}${isBulkLead(data) ? '[BULK] ' : ''}New Quote Request - ${data.name} - ${subjectSizePart(data)} - Score: ${score}`;
+  return `${dbSaved ? '' : '[ACTION NEEDED] '}${isBulkLead(data) ? '[BULK] ' : ''}New Quote Request - ${oneLine(data.name)} - ${oneLine(subjectSizePart(data))} - Score: ${score}`;
 }
 
 // Text columns must accept whatever arrives: a non-string becomes its JSON text, and NUL bytes
@@ -564,13 +584,20 @@ async function sendSellerEmail(resend: Resend, payload: EmailPayload): Promise<b
 }
 
 async function sendBuyerConfirmation(resend: Resend, data: QuoteFormData, replyTo: string): Promise<string | null> {
+  // The buyer address is the one recipient we did not write. Send only to an address that passes
+  // the same simple check as the seller reply_to (no CR/LF, no second address, one @, a dotted
+  // domain), and always as a one-element array. The seller email does not depend on this.
+  if (!isSafeReplyTo(data.email)) {
+    console.warn('API: buyer address failed the safety check; no buyer confirmation sent');
+    return null;
+  }
   try {
     // Callback leads get their own short confirmation: no quote summary (there is no
     // quote), no delivery promises, no pricing. The full-quote email below is untouched.
     if (data.leadType === 'callback') {
       const { data: emailData, error } = await resend.emails.send({
         from: 'Steel Box Direct <noreply@steelboxdirect.com>',
-        to: data.email,
+        to: [data.email],
         reply_to: replyTo,
         subject: 'We got your callback request',
         text: `Hi ${data.name},\n\nWe received your callback request.\n\nWe answer calls 9am to 9pm Eastern, every day. If a call is missed, we follow up by email.\n\nNo action needed from you. If you have questions, reply to this email.\n\n---\nSteel Box Direct`,
@@ -600,7 +627,7 @@ async function sendBuyerConfirmation(resend: Resend, data: QuoteFormData, replyT
       : 'Good to know: the price we send you is all-in. It covers the container plus delivery to your ZIP and placement on flat ground. No surprise freight charges tacked on later.';
     const { data: emailData, error } = await resend.emails.send({
       from: 'Steel Box Direct <noreply@steelboxdirect.com>',
-      to: data.email,
+      to: [data.email],
       reply_to: replyTo,
       subject: 'We received your quote request',
       text: `Hi ${data.name},\n\nWe received your request for a shipping container quote.\n\nYour request summary:${quantitySummaryLine}\n- Size: ${isNewMulti ? sizeSummaryText : getOptionLabel(SIZE_LABELS, data.size_preference)}\n- Condition: ${getOptionLabel(CONDITION_LABELS, data.condition_preference)}\n- ${data.receive_method === 'pickup' ? 'Self pick-up near' : 'Delivery to'}: ${data.delivery_zip}\n- Timeline: ${getOptionLabel(TIMELINE_LABELS, data.timeline)}${rtoSummaryLine}\n\nWhat happens next:\nA seller will review your request and contact you within 4 business hours with pricing and availability for your area.\n\n${allInLine}${rtoHeadsUp}\n\nNo action needed from you. If you have questions, reply to this email.\n\n---\nSteel Box Direct`,
@@ -650,7 +677,7 @@ async function sendSellerNotification(
         from: 'Steel Box Direct <noreply@steelboxdirect.com>',
         to: sellerRecipients,
         ...sellerReplyTo,
-        subject: `CALLBACK REQUESTED - ${data.name} - ${phone}${data.size_preference ? ' - ' + data.size_preference : ''}`,
+        subject: `CALLBACK REQUESTED - ${oneLine(data.name)} - ${oneLine(phone)}${data.size_preference ? ' - ' + oneLine(data.size_preference) : ''}`,
         text: `${phone} Wants a phone call. Answers 9am-9pm ET daily was promised.\n\nName: ${data.name}\nEmail: ${data.email}${data.size_preference ? `\nSize: ${data.size_preference}` : ''}\n\n${attributionBlock(attributionFields(data))}\n\nNOT in the seller dashboard (callback leads are email-only by design).\nLead ID: ${leadId}\n`,
       });
     }
@@ -712,9 +739,12 @@ export function resetRateLimitForTests(): void {
   recentRequests.clear();
 }
 
-// Honeypot: a hidden field ("company_website") on the quote form and every CallbackForm. People
-// never see it; form-filling bots do. Anything in it gets a normal-looking success and nothing else.
-const HONEYPOT_FIELD = 'company_website';
+// Honeypot: a hidden field ("hp_x7"; CallbackForm's input is cb_hp_x7 and its script sends it as
+// hp_x7) on the quote form and every CallbackForm. People never see it; form-filling bots do.
+// Anything in it gets a normal-looking success and nothing else. The name, id and label avoid every
+// autofill heuristic word (company, website, name, email, address) so a browser never fills it for
+// a real buyer, which would silently drop their lead.
+const HONEYPOT_FIELD = 'hp_x7';
 
 /** Removes the honeypot from the body (so it never reaches raw_fields) and says whether it was filled. */
 function takeHoneypot(body: Record<string, unknown>): boolean {

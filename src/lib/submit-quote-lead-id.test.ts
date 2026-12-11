@@ -63,7 +63,7 @@ async function submit(body: object) {
 }
 
 function sellerEmailText(): string {
-  const call = sendMock.mock.calls.find(([msg]) => msg.to !== fullQuote.email);
+  const call = sendMock.mock.calls.find(([msg]) => ![msg.to].flat().includes(fullQuote.email));
   return call?.[0].text ?? '';
 }
 

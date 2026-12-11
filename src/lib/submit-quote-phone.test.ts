@@ -78,14 +78,14 @@ describe('submit-quote phone validation', () => {
     const { status } = await submit({ ...fullQuote, phone: '+1 513-555-0100' });
     expect(status).toBe(200);
     expect(insertMock.mock.calls[0][0].phone).toBe('+1 513-555-0100');
-    const seller = sendMock.mock.calls.find(([m]) => m.to !== fullQuote.email)?.[0];
+    const seller = sendMock.mock.calls.find(([m]) => ![m.to].flat().includes(fullQuote.email))?.[0];
     expect(seller.text).toContain('Phone: (513) 555-0100');
   });
 
   it('callback seller subject carries the formatted number', async () => {
     const { status } = await submit({ ...callback, phone: '513.555.0101' });
     expect(status).toBe(200);
-    const seller = sendMock.mock.calls.find(([m]) => m.to !== callback.email)?.[0];
+    const seller = sendMock.mock.calls.find(([m]) => ![m.to].flat().includes(callback.email))?.[0];
     expect(seller.subject).toContain('(513) 555-0101');
   });
 });

@@ -45,7 +45,7 @@ const ids = {
   success: `${id}-success`,
   invalid: `${id}-invalid`,
   error: `${id}-error`,
-  hp: `${id}-company-website`,
+  hp: `${id}-cb-hp-x7`,
 };
 ---
 
@@ -69,10 +69,11 @@ const ids = {
           <span>Email</span>
           <input type="email" name="cb_email" autocomplete="email" required />
         </label>
-        <!-- Honeypot (F3): off-screen, never filled by people. Prefixed id, so several blocks per page stay unique. -->
+        {/* Off-screen trap field (see HONEYPOT_FIELD in submit-quote.ts). Prefixed id, so several
+            blocks per page stay unique. Name, id and label avoid autofill words. Not rendered. */}
         <div class="cb-hp" aria-hidden="true">
-          <label for={ids.hp}>Company website</label>
-          <input type="text" id={ids.hp} name="cb_company_website" tabindex="-1" autocomplete="off" />
+          <label for={ids.hp}>Leave this field empty</label>
+          <input type="text" id={ids.hp} name="cb_hp_x7" tabindex="-1" autocomplete="off" />
         </div>
         <button type="submit" class="btn cb-btn">Have Doug call me <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>
       </form>
@@ -123,8 +124,8 @@ const ids = {
         phone: fd.get('cb_phone'),
         email: fd.get('cb_email'),
         size_preference: form.dataset.size || undefined,
-        // Honeypot: empty for people. The API strips it and never stores it.
-        company_website: fd.get('cb_company_website') || '',
+        // Trap field: empty for people. The API strips it and never stores it.
+        hp_x7: fd.get('cb_hp_x7') || '',
       };
       try {
         const res = await fetch('/api/submit-quote', {

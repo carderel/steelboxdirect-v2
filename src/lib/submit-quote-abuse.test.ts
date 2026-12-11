@@ -2,7 +2,10 @@
  * F3: HONEYPOT AND RATE LIMIT (2026-12-11, no paid service)
  * =========================================================
  *
- * Honeypot: both forms carry a hidden `company_website` field that people never see or fill.
+ * Honeypot: both forms carry a hidden field (`hp_x7` on /quote/, `cb_hp_x7` on CallbackForm, sent
+ *   to the API as `hp_x7`) that people never see or fill. The name, id and label deliberately match
+ *   no autofill heuristic (no company, website, name, email or address), so a browser or password
+ *   manager never fills it for a real buyer (review fix 2).
  *   - filled: log "honeypot", answer a normal-looking { success: true }, no insert, no email;
  *   - always stripped from the body before raw_fields, so it is never stored.
  * Rate limit: per instance, keyed on CF-Connecting-IP, 6 requests per 10 minutes, then a 429 whose
@@ -80,7 +83,7 @@ afterEach(() => {
 
 describe('honeypot', () => {
   it.each([['quote', quote], ['callback', callback]])('a filled honeypot on a %s: 200 { success: true }, no email, no insert', async (_l, body) => {
-    const { status, json } = await submit({ ...body, company_website: 'http://spam.example' });
+    const { status, json } = await submit({ ...body, hp_x7: 'http://spam.example' });
     expect(status).toBe(200);
     expect(json).toEqual({ success: true });
     expect(sendMock).not.toHaveBeenCalled();
@@ -89,38 +92,72 @@ describe('honeypot', () => {
   });
 
   it('a non-string filled honeypot is caught too', async () => {
-    const { json } = await submit({ ...quote, company_website: 1 });
+    const { json } = await submit({ ...quote, hp_x7: 1 });
     expect(json).toEqual({ success: true });
     expect(sendMock).not.toHaveBeenCalled();
   });
 
   it.each([[''], ['   '], [null]])('an empty honeypot (%j) is a normal lead and never reaches raw_fields or the email', async (v) => {
-    const { status, json } = await submit({ ...quote, company_website: v });
+    const { status, json } = await submit({ ...quote, hp_x7: v });
     expect(status).toBe(200);
     expect(json.saved).toBe(true);
     const row = insertMock.mock.calls[0][0];
-    expect(row.raw_fields.submission).not.toHaveProperty('company_website');
-    expect(JSON.stringify(row)).not.toContain('company_website');
-    for (const [m] of sendMock.mock.calls) expect(m.text).not.toContain('company_website');
+    expect(row.raw_fields.submission).not.toHaveProperty('hp_x7');
+    expect(JSON.stringify(row)).not.toContain('hp_x7');
+    for (const [m] of sendMock.mock.calls) expect(m.text).not.toContain('hp_x7');
   });
 
-  it('the quote form carries the hidden field', () => {
+  const AUTOFILL_WORDS = /company|website|name|email|address/i;
+  // The honeypot block: from its wrapper div to the closing </div>.
+  const hpBlock = (src: string, cls: string) => src.match(new RegExp(`<div class="${cls}" aria-hidden="true">[\\s\\S]*?</div>`))?.[0] ?? '';
+
+  it('the quote form carries the hidden field, named so no autofill heuristic matches it', () => {
     const page = read('src/pages/quote/index.astro');
-    const input = page.match(/<input[^>]*name="company_website"[^>]*>/)?.[0] ?? '';
+    const block = hpBlock(page, 'quote_hp');
+    const input = block.match(/<input[^>]*>/)?.[0] ?? '';
+    expect(input).toContain('name="hp_x7"');
+    expect(input).toContain('id="hp_x7"');
     expect(input).toContain('tabindex="-1"');
     expect(input).toContain('autocomplete="off"');
-    expect(page).toMatch(/<div class="quote_hp" aria-hidden="true">/);
+    expect(block).toContain('<label for="hp_x7">Leave this field empty</label>');
+    // Only name/id/for values and the label text: the attribute keyword "name=" itself is fine.
+    const values = [...block.matchAll(/(?:id|name|for)="([^"]*)"/g)].map((m) => m[1]);
+    const label = block.match(/<label[^>]*>([^<]*)<\/label>/)?.[1] ?? '';
+    for (const v of [...values, label]) expect(v).not.toMatch(AUTOFILL_WORDS);
+    expect(page).not.toContain('company_website');
+    // Off-screen, never display:none (bots that skip hidden inputs would miss it).
+    expect(page).toMatch(/\.quote_hp \{ position: absolute; left: -10000px;/);
   });
 
-  it('CallbackForm carries the field, with a prefixed id, and sends it in its hand-built payload', () => {
+  it('CallbackForm carries the field, with a prefixed id, and sends it as hp_x7', () => {
     const src = read('src/components/CallbackForm.astro');
-    const input = src.match(/<input[^>]*name="cb_company_website"[^>]*>/)?.[0] ?? '';
+    const block = hpBlock(src, 'cb-hp');
+    const input = block.match(/<input[^>]*>/)?.[0] ?? '';
+    expect(input).toContain('name="cb_hp_x7"');
     expect(input).toContain('id={ids.hp}');
     expect(input).toContain('tabindex="-1"');
     expect(input).toContain('autocomplete="off"');
-    expect(src).toContain('hp: `${id}-company-website`');
-    expect(src).toMatch(/<div class="cb-hp" aria-hidden="true">/);
-    expect(src).toContain("company_website: fd.get('cb_company_website')");
+    expect(src).toContain('hp: `${id}-cb-hp-x7`');
+    expect(block).toContain('<label for={ids.hp}>Leave this field empty</label>');
+    const values = [...block.matchAll(/(?:id|name|for)="([^"]*)"/g)].map((m) => m[1]);
+    const label = block.match(/<label[^>]*>([^<]*)<\/label>/)?.[1] ?? '';
+    for (const v of [...values, label, 'cb-hp-x7']) expect(v).not.toMatch(AUTOFILL_WORDS);
+    expect(src).toContain("hp_x7: fd.get('cb_hp_x7') || ''");
+    expect(src).not.toContain('company_website');
+    expect(src).toMatch(/\.cb-hp \{ position: absolute; left: -10000px;/);
+  });
+
+  it('the server strips and checks hp_x7, and no longer knows company_website', () => {
+    const api = read('src/pages/api/submit-quote.ts');
+    expect(api).toContain("const HONEYPOT_FIELD = 'hp_x7';");
+    expect(api).not.toContain('company_website');
+  });
+
+  it('no HTML comment about the honeypot is rendered (review fix 5)', () => {
+    for (const p of ['src/pages/quote/index.astro', 'src/components/CallbackForm.astro']) {
+      const htmlComments = read(p).match(/<!--[\s\S]*?-->/g) ?? [];
+      for (const c of htmlComments) expect(c).not.toMatch(/honeypot|hp_x7|bot/i);
+    }
   });
 });
 
@@ -172,7 +209,7 @@ describe('rate limit', () => {
   });
 
   it('the honeypot does not get a bot past the limit', async () => {
-    for (let i = 0; i < RATE_LIMIT_MAX; i++) await submit({ ...quote, company_website: 'x' }, ip);
+    for (let i = 0; i < RATE_LIMIT_MAX; i++) await submit({ ...quote, hp_x7: 'x' }, ip);
     expect((await submit(quote, ip)).status).toBe(429);
   });
 });

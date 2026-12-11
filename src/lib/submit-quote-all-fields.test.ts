@@ -78,7 +78,7 @@ async function submit(body: object) {
   return { status: res.status, json: await res.json() };
 }
 
-const sellerEmail = () => sendMock.mock.calls.find(([m]) => m.to !== quote.email)?.[0] ?? { text: '', subject: '' };
+const sellerEmail = () => sendMock.mock.calls.find(([m]) => ![m.to].flat().includes(quote.email))?.[0] ?? { text: '', subject: '' };
 
 beforeEach(() => {
   insertMock.mockReset().mockResolvedValue({ error: null });

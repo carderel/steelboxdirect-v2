@@ -65,8 +65,8 @@ async function submit(body: object) {
   return { status: res.status, json: await res.json() };
 }
 
-const sellerText = () => sendMock.mock.calls.find(([m]) => m.to !== base.email)?.[0].text ?? '';
-const buyerText = () => sendMock.mock.calls.find(([m]) => m.to === base.email)?.[0].text ?? '';
+const sellerText = () => sendMock.mock.calls.find(([m]) => ![m.to].flat().includes(base.email))?.[0].text ?? '';
+const buyerText = () => sendMock.mock.calls.find(([m]) => [m.to].flat().includes(base.email))?.[0].text ?? '';
 
 beforeEach(() => {
   insertMock.mockReset().mockResolvedValue({ error: null });

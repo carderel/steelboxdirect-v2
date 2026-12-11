@@ -182,12 +182,11 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
               </div>
             </div>
 
-            <!-- Honeypot (F3): people never see or fill this; form-filling bots do, and the API
-                 then answers success without saving or sending anything. Off-screen, not
-                 display:none, so bots that skip hidden inputs still find it. -->
+            {/* Off-screen trap field, see HONEYPOT_FIELD in src/pages/api/submit-quote.ts. Not
+                display:none. Name, id and label avoid autofill words. This comment does not render. */}
             <div class="quote_hp" aria-hidden="true">
-              <label for="company_website">Company website</label>
-              <input type="text" id="company_website" name="company_website" tabindex="-1" autocomplete="off" />
+              <label for="hp_x7">Leave this field empty</label>
+              <input type="text" id="hp_x7" name="hp_x7" tabindex="-1" autocomplete="off" />
             </div>
 
             <div class="form-submit quote_submit">

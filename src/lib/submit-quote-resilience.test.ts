@@ -72,7 +72,7 @@ async function submit(body: object) {
   return { status: res.status, json: await res.json() };
 }
 const sellerMail = () => sendMock.mock.calls.find(([m]) => Array.isArray(m.to) && m.to.includes('doug@example.com'))?.[0];
-const buyerMail = (to = quote.email) => sendMock.mock.calls.find(([m]) => m.to === to)?.[0];
+const buyerMail = (to = quote.email) => sendMock.mock.calls.find(([m]) => [m.to].flat().includes(to))?.[0];
 
 const saved = { ...process.env };
 
