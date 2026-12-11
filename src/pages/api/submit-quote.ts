@@ -498,7 +498,71 @@ export function leadExtraColumns(
   };
 }
 
-async function sendBuyerConfirmation(resend: Resend, data: QuoteFormData): Promise<string | null> {
+// Reply-to (F2, 2026-12-11, owner-confirmed). Buyer emails come from noreply@ but tell the buyer to
+// "reply to this email", so their reply_to is Doug unless BUYER_REPLY_TO says otherwise. Seller
+// emails reply to the buyer, so Doug can answer a lead straight from the alert.
+export const DEFAULT_BUYER_REPLY_TO = 'doug@steelboxdirect.com';
+
+/**
+ * A deliberately simple address check for reply_to: a string of at most 254 characters, no
+ * whitespace (so no CR/LF header injection), none of , ; < > " ( ) [ ] \ (so never a second
+ * address or a display name), exactly one @, a non-empty local part and a dotted domain.
+ */
+export function isSafeReplyTo(v: unknown): v is string {
+  if (typeof v !== 'string' || !v || v.length > 254) return false;
+  if (/[\s,;<>"()[\]\\]/.test(v)) return false;
+  const parts = v.split('@');
+  if (parts.length !== 2 || !parts[0]) return false;
+  return /^[^.]+(\.[^.]+)+$/.test(parts[1]);
+}
+
+/**
+ * BUYER_REPLY_TO, read like SELLER_EMAIL (static import.meta.env, then process.env), plus the
+ * Cloudflare runtime env when locals carries it. An unusable value falls back to the default.
+ * Like every import.meta.env value here, a change in the Cloudflare dashboard needs a rebuild.
+ */
+function buyerReplyTo(locals: unknown): string {
+  const rt = (locals as { runtime?: { env?: Record<string, string | undefined> } } | undefined)?.runtime?.env || {};
+  const configured: unknown = import.meta.env.BUYER_REPLY_TO || process.env.BUYER_REPLY_TO || rt.BUYER_REPLY_TO;
+  const value = typeof configured === 'string' ? configured.trim() : '';
+  if (isSafeReplyTo(value)) return value;
+  if (configured) console.error(`BUYER_REPLY_TO is not a usable address; buyer emails reply to ${DEFAULT_BUYER_REPLY_TO}.`);
+  return DEFAULT_BUYER_REPLY_TO;
+}
+
+type EmailPayload = Parameters<Resend['emails']['send']>[0];
+
+/**
+ * Sends a seller email. If Resend rejects (error or throw) a payload that carried reply_to, it is
+ * sent once more without reply_to: the buyer's address is the one field we did not write, and a bad
+ * one must never cost Doug the alert. Returns true when a send succeeded.
+ */
+async function sendSellerEmail(resend: Resend, payload: EmailPayload): Promise<boolean> {
+  const attempt = async (p: EmailPayload): Promise<unknown> => {
+    try {
+      const { error } = await resend.emails.send(p);
+      return error ?? null;
+    } catch (e) {
+      return e ?? new Error('send threw');
+    }
+  };
+  const firstError = await attempt(payload);
+  if (!firstError) return true;
+  if (!payload.reply_to) {
+    console.error('Seller notification error:', firstError);
+    return false;
+  }
+  console.error('Seller notification rejected with reply_to; retrying once without it:', firstError);
+  const { reply_to: _dropped, ...withoutReplyTo } = payload as EmailPayload & { reply_to?: unknown };
+  const retryError = await attempt(withoutReplyTo as EmailPayload);
+  if (retryError) {
+    console.error('Seller notification error (retry without reply_to):', retryError);
+    return false;
+  }
+  return true;
+}
+
+async function sendBuyerConfirmation(resend: Resend, data: QuoteFormData, replyTo: string): Promise<string | null> {
   try {
     // Callback leads get their own short confirmation: no quote summary (there is no
     // quote), no delivery promises, no pricing. The full-quote email below is untouched.
@@ -506,6 +570,7 @@ async function sendBuyerConfirmation(resend: Resend, data: QuoteFormData): Promi
       const { data: emailData, error } = await resend.emails.send({
         from: 'Steel Box Direct <noreply@steelboxdirect.com>',
         to: data.email,
+        reply_to: replyTo,
         subject: 'We got your callback request',
         text: `Hi ${data.name},\n\nWe received your callback request.\n\nWe answer calls 9am to 9pm Eastern, every day. If a call is missed, we follow up by email.\n\nNo action needed from you. If you have questions, reply to this email.\n\n---\nSteel Box Direct`,
       });
@@ -535,6 +600,7 @@ async function sendBuyerConfirmation(resend: Resend, data: QuoteFormData): Promi
     const { data: emailData, error } = await resend.emails.send({
       from: 'Steel Box Direct <noreply@steelboxdirect.com>',
       to: data.email,
+      reply_to: replyTo,
       subject: 'We received your quote request',
       text: `Hi ${data.name},\n\nWe received your request for a shipping container quote.\n\nYour request summary:${quantitySummaryLine}\n- Size: ${isNewMulti ? sizeSummaryText : getOptionLabel(SIZE_LABELS, data.size_preference)}\n- Condition: ${getOptionLabel(CONDITION_LABELS, data.condition_preference)}\n- ${data.receive_method === 'pickup' ? 'Self pick-up near' : 'Delivery to'}: ${data.delivery_zip}\n- Timeline: ${getOptionLabel(TIMELINE_LABELS, data.timeline)}${rtoSummaryLine}\n\nWhat happens next:\nA seller will review your request and contact you within 4 business hours with pricing and availability for your area.\n\n${allInLine}${rtoHeadsUp}\n\nNo action needed from you. If you have questions, reply to this email.\n\n---\nSteel Box Direct`,
     });
@@ -575,18 +641,17 @@ async function sendSellerNotification(
 
     // Callback leads: email-only pipeline, so this notification IS the record. Phone leads
     // the subject and the first body line so Doug can dial without opening the email.
+    // Doug replies straight to the buyer; omitted when the address fails the simple check.
+    const sellerReplyTo = isSafeReplyTo(data.email) ? { reply_to: data.email } : {};
+
     if (data.leadType === 'callback') {
-      const { error } = await resend.emails.send({
+      return await sendSellerEmail(resend, {
         from: 'Steel Box Direct <noreply@steelboxdirect.com>',
         to: sellerRecipients,
+        ...sellerReplyTo,
         subject: `CALLBACK REQUESTED - ${data.name} - ${phone}${data.size_preference ? ' - ' + data.size_preference : ''}`,
         text: `${phone} Wants a phone call. Answers 9am-9pm ET daily was promised.\n\nName: ${data.name}\nEmail: ${data.email}${data.size_preference ? `\nSize: ${data.size_preference}` : ''}\n\n${attributionBlock(attributionFields(data))}\n\nNOT in the seller dashboard (callback leads are email-only by design).\nLead ID: ${leadId}\n`,
       });
-      if (error) {
-        console.error('Seller notification error:', error);
-        return false;
-      }
-      return true;
     }
 
     const dbWarning = dbSaved
@@ -596,19 +661,15 @@ async function sendSellerNotification(
     const f = sellerEmailFields(data, score, distance, rtoBulkRequested);
     const rtoBanner = f.Banner ? `\n🔶 ${f.Banner}\n` : '';
 
-    const { error } = await resend.emails.send({
+    return await sendSellerEmail(resend, {
       from: 'Steel Box Direct <noreply@steelboxdirect.com>',
       to: sellerRecipients,
+      ...sellerReplyTo,
       // Both prefixes are independent and can stack: [ACTION NEEDED] means the DB save failed,
       // [BULK] means the order is multi unit. Doug triages from the subject without opening it.
       subject: sellerSubject(data, score, dbSaved),
       text: `NEW QUOTE REQUEST\n${dbWarning}${rtoBanner}\nLEAD DETAILS\nName: ${f.Name}\nEmail: ${f.Email}\nPhone: ${f.Phone}\n\nDECISIONS\nQuantity: ${f.Quantity}\nSize: ${f.Size}${f['Bulk details'] ? `\nBulk details: ${f['Bulk details']}` : ''}\nCondition: ${f.Condition}\nUse: ${f.Use}\nTimeline: ${f.Timeline}\nPayment intent: ${f['Payment intent']}\n\nDELIVERY\nLocation: ${f.Location}\nService Area: ${f['Service Area']}\nAccess: ${f.Access}\nMethod: ${f.Method}\n\nNOTES\n${f.Notes}\n\n${attributionBlock(f)}\n\nSCORE: ${f.SCORE}\n\nLead ID: ${leadId}${dbSaved ? '' : ' (NOT SAVED to database)'}\n`,
     });
-    if (error) {
-      console.error('Seller notification error:', error);
-      return false;
-    }
-    return true;
   } catch (err) {
     console.error('Seller notification exception:', err);
     return false;
@@ -617,7 +678,7 @@ async function sendSellerNotification(
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
   console.log('API: POST request received');
   
   let data: QuoteFormData;
@@ -741,7 +802,7 @@ export const POST: APIRoute = async ({ request }) => {
     const sellerNotified = await sendSellerNotification(resend, data, leadId, leadScore, distance, dbSaved, rtoBulkRequested);
 
     // 3) Buyer confirmation (best effort); record its id only if we have a DB row to update.
-    const emailId = await sendBuyerConfirmation(resend, data);
+    const emailId = await sendBuyerConfirmation(resend, data, buyerReplyTo(locals));
     if (emailId && dbSaved && supabase) {
       try {
         await withDeadline(
