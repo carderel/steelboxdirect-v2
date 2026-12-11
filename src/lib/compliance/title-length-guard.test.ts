@@ -19,6 +19,8 @@ const PAGES = [
   'src/pages/for/homeowners/index.astro',
   'src/pages/locations/index.astro',
   'src/pages/price/index.astro',
+  // Audit item 12 (2026-12-09): was 25 characters with no "shipping" and no brand.
+  'src/pages/size/calculator.astro',
 ];
 
 describe('page titles fit in 60 characters', () => {

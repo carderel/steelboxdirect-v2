@@ -10,8 +10,8 @@ const floor40 = formatSqFt(interiorFloorSqFt(containerBySlug(CONTAINER_SLUGS['40
 ---
 
 <BaseLayout
-  title="Container Size Calculator"
-  description="Use our interactive calculator to determine what size shipping container you need based on your specific use case."
+  title="Shipping Container Size Calculator | Steel Box Direct"
+  description="Answer a few questions about what you are storing and the calculator recommends a 20ft, 40ft, or 40ft High Cube shipping container."
   pageType="tool"
 >
   <div class="guide-header">
@@ -56,6 +56,12 @@ const floor40 = formatSqFt(interiorFloorSqFt(containerBySlug(CONTAINER_SLUGS['40
       </div>
     </div>
   </section>
+
+  {/* COPY SLOT (audit item 12, 2026-12-09). Tool-specific guidance (how the calculator decides, when
+      to override it, a door and clearance callout drawn from src/data/containers.ts, one link to
+      /size/) is being drafted separately and goes HERE, below the calculator, which stays first in
+      <main>. It needs the fact-check gate and a ledger entry before it ships. Not a size guide:
+      /size/ and the 20ft vs 40ft post already cover that, and a third copy would cannibalize them. */}
 
   <style>
     .guide-header {
