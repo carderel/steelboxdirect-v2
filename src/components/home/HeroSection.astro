@@ -84,7 +84,7 @@ const reviews = reviewsDisplay();
   .hero{background:var(--yellow);color:var(--ink);border-bottom:2.5px solid var(--ink);padding:32px 0}
   .hero-grid{
     display:grid;
-    grid-template-areas:"one one" "zip three" "two three" "four five";
+    grid-template-areas:"one one" "two three" "zip five" "four five";
     grid-template-columns:3fr 2fr;
   }
   .hz{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:32px;font-weight:700;color:white}
@@ -93,7 +93,15 @@ const reviews = reviewsDisplay();
   .billboard{font-family:var(--narrow);font-weight:700;font-size:7.5cqi;line-height:1;letter-spacing:-.02em;text-transform:uppercase;margin:0}
   .billboard .swap{color:var(--c3-deliver)}
   .hero-sub{font-size:.75em;font-weight:400;line-height:1.4;margin:0;opacity:.6;text-align:right;width:100%}
-  .hz-zip{grid-area:zip;display:block;font-family:var(--display);font-size:16px;font-weight:400;color:var(--ink);padding:8px 40px 8px 32px;align-self:center}
+  .hz-zip{grid-area:zip;display:block;font-family:var(--display);font-size:16px;font-weight:400;color:var(--ink);align-self:start;
+    /* Desktop: directly under the hz-2 block, spanning the same width as its rule lines. hz-2 pads
+       28px left and 16px right, the arrow column is 72px, and the rules cover the right 75% of the
+       text column, so the left edge sits 25% into that column. */
+    padding:4px 88px 8px calc(28px + (100% - 116px) * .25)}
+  .hz-zip .zpb{max-width:none}
+  /* The image row is taller than the hz-2 block, which leaves a gap under its bottom rule; pull
+     the box up so it sits just under that rule (desktop only, reset in the stacked layout). */
+  @media (min-width:961px){.hz-zip{margin-top:-36px;position:relative;z-index:1}}
   .hz-2{grid-area:two;background:var(--yellow);color:var(--ink);min-height:220px;flex-direction:row;align-items:center;padding:20px 16px 20px 28px;gap:0;container-type:inline-size}
   .hz2-text{flex:1;display:flex;flex-direction:column;gap:10px;container-type:inline-size;text-align:right;padding:14px 0;position:relative}
   .hz2-text::before,.hz2-text::after{content:'';display:block;width:75%;height:1.5px;background:#a08400;margin-left:auto}
@@ -108,7 +116,7 @@ const reviews = reviewsDisplay();
   .hz-4{grid-area:four;background:var(--yellow);color:var(--ink);min-height:120px;align-items:center;justify-content:center;padding:28px 36px;container-type:inline-size}
   .hz4-copy{font-family:var(--display);font-size:clamp(14px,2.2cqi,18px);font-weight:600;line-height:1.55;margin:0}
   .hz4-mark{background:var(--ink);color:var(--cream);padding:1px 7px;font-style:normal}
-  .hz-5{grid-area:five;background:var(--yellow);color:var(--ink);min-height:120px;align-items:flex-start;justify-content:center;flex-direction:column;padding:28px 32px;gap:16px;container-type:inline-size}
+  .hz-5{grid-area:five;background:var(--yellow);color:var(--ink);min-height:120px;align-items:flex-start;justify-content:flex-start;flex-direction:column;padding:28px 32px;gap:16px;container-type:inline-size}
   .hz5-btn{display:inline-flex;align-items:center;background:transparent;color:var(--ink);border:2.5px solid var(--ink);font-family:var(--mono);font-size:clamp(11px,1.8cqi,15px);font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:14px 20px;text-decoration:none;white-space:nowrap}
   .hz5-link{font-family:var(--mono);font-size:clamp(10px,1.4cqi,12px);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--ink);padding-bottom:2px}
   .hz5-link::before{content:'→  '}
@@ -132,6 +140,7 @@ const reviews = reviewsDisplay();
     /* mobile stacking order (mockup A): container image stays first, then headline, the ZIP price
        box, the secondary links, then hz-2 and hz-4. Image-first is the owner's call (0f85867). */
     .hero-grid{grid-template-areas:"three" "one" "zip" "five" "two" "four";grid-template-columns:1fr}
+    .hz-zip{padding:4px 32px 16px}
   }
 
   @media (max-width:720px){
