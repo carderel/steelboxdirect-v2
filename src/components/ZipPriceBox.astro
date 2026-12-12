@@ -17,15 +17,19 @@ interface Props {
   size?: string;
   /** 'light' on cream or white bands, 'dark' on the ink band. */
   tone?: 'light' | 'dark';
+  /** 'compact' is the short hero form: smaller label, ZIP and size side by side, full width button on phones. */
+  variant?: 'default' | 'compact';
+  /** Submit button wording. */
+  submitLabel?: string;
 }
 
-const { id, size = '', tone = 'light' } = Astro.props;
+const { id, size = '', tone = 'light', variant = 'default', submitLabel = 'Show my price' } = Astro.props;
 const zipId = `${id}-zip`;
 const sizeId = `${id}-size`;
 const noteId = `${id}-note`;
 ---
 
-<form class:list={['zpb', `zpb_${tone}`]} method="get" action="/price/" aria-describedby={noteId}>
+<form class:list={['zpb', `zpb_${tone}`, { zpb_compact: variant === 'compact' }]} method="get" action="/price/" aria-describedby={noteId}>
   <p class="zpb_label">Check your price by ZIP</p>
   <div class="zpb_row">
     <div class="zpb_field">
@@ -51,7 +55,7 @@ const noteId = `${id}-note`;
         ))}
       </select>
     </div>
-    <button class="btn zpb_submit" type="submit">Show my price</button>
+    <button class="btn zpb_submit" type="submit">{submitLabel}</button>
   </div>
   <p class="zpb_note" id={noteId}>{ZIP_COVERAGE_NOTE}</p>
 </form>
@@ -72,10 +76,23 @@ const noteId = `${id}-note`;
   .zpb_dark .zpb_submit:hover { background: var(--cream); color: var(--ink); border-color: var(--cream); }
   .zpb_note { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; line-height: 1.5; margin: 14px 0 0; opacity: .75; }
 
+  /* Compact hero variant. Sits on the yellow hero band, so the hard shadow is ink, not yellow. */
+  .zpb_compact { padding: 16px 18px; max-width: 640px; box-shadow: 6px 6px 0 var(--ink); }
+  .zpb_compact .zpb_label { font-family: var(--mono); font-size: 12px; letter-spacing: .1em; margin: 0 0 10px; }
+  .zpb_compact .zpb_row { flex-wrap: nowrap; gap: 10px; }
+  .zpb_compact .zpb_field { flex: 1 1 0; min-width: 0; gap: 4px; }
+  .zpb_compact .zpb_field_label { font-size: 10px; }
+  .zpb_compact .zpb_input { font-size: 18px; padding: 9px 12px; min-width: 0; width: 100%; }
+  .zpb_compact .zpb_submit { flex: 0 0 auto; padding: 12px 20px; white-space: nowrap; justify-content: center; }
+  .zpb_compact .zpb_note { font-size: 11px; margin: 10px 0 0; }
+
   @media (max-width: 720px) {
     .zpb { padding: 20px; box-shadow: 4px 4px 0 var(--yellow); }
     .zpb_dark { box-shadow: none; }
     .zpb_row { flex-direction: column; align-items: stretch; }
     .zpb_input { min-width: 0; width: 100%; }
+    .zpb_compact { padding: 14px 14px 12px; box-shadow: 4px 4px 0 var(--ink); }
+    .zpb_compact .zpb_row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+    .zpb_compact .zpb_submit { grid-column: 1 / -1; width: 100%; padding: 12px 16px; }
   }
 </style>

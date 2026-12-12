@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import containerHero from '../../assets/photos/40ft-container-hero-reduced2.png';
 import { reviewsDisplay } from '../../data/googleReviews';
+import ZipPriceBox from '../ZipPriceBox.astro';
 // Google review line beside the main call to action. Built at build time from
 // src/data/googleReviews.json; when the data is 25+ days old or invalid the line is not rendered at
 // all (no placeholder, no zero). Never hand type a count here.
@@ -14,6 +15,11 @@ const reviews = reviewsDisplay();
       <div class="hz hz-1">
         <h1 class="billboard">Shipping Containers for Sale<br><span class="swap">That Actually Show Up.</span></h1>
         <p class="hero-sub">20ft, 40ft &amp; 40ft HC storage containers delivered to your door. No call centers, no runaround.</p>
+      </div>
+      <div class="hz hz-zip">
+        <!-- Primary hero action: compact ZIP price box (plain GET to /price/, no script, no dollar
+             figure here). id differs from the pricing section box (home-zip) so ids stay unique. -->
+        <ZipPriceBox id="hero-zip" variant="compact" submitLabel="See my price" />
       </div>
       <div class="hz hz-2">
         <div class="hz2-text">
@@ -38,7 +44,6 @@ const reviews = reviewsDisplay();
       </div>
       <div class="hz hz-5">
         <a href="/size/" class="hz5-btn">Start: What Size? &rarr;</a>
-        <a href="/price/" class="hz5-link">Check your price by ZIP</a>
         <a href="/shipping-containers-for-sale/" class="hz5-link">Browse Containers</a>
         <a href="/quote/" class="hz5-link">Skip ahead &middot; Just send me a quote</a>
         {reviews.show && (
@@ -79,7 +84,7 @@ const reviews = reviewsDisplay();
   .hero{background:var(--yellow);color:var(--ink);border-bottom:2.5px solid var(--ink);padding:32px 0}
   .hero-grid{
     display:grid;
-    grid-template-areas:"one one" "two three" "four five";
+    grid-template-areas:"one one" "zip three" "two three" "four five";
     grid-template-columns:3fr 2fr;
   }
   .hz{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:32px;font-weight:700;color:white}
@@ -88,6 +93,7 @@ const reviews = reviewsDisplay();
   .billboard{font-family:var(--narrow);font-weight:700;font-size:7.5cqi;line-height:1;letter-spacing:-.02em;text-transform:uppercase;margin:0}
   .billboard .swap{color:var(--c3-deliver)}
   .hero-sub{font-size:.75em;font-weight:400;line-height:1.4;margin:0;opacity:.6;text-align:right;width:100%}
+  .hz-zip{grid-area:zip;display:block;font-family:var(--display);font-size:16px;font-weight:400;color:var(--ink);padding:8px 40px 8px 32px;align-self:center}
   .hz-2{grid-area:two;background:var(--yellow);color:var(--ink);min-height:220px;flex-direction:row;align-items:center;padding:20px 16px 20px 28px;gap:0;container-type:inline-size}
   .hz2-text{flex:1;display:flex;flex-direction:column;gap:10px;container-type:inline-size;text-align:right;padding:14px 0;position:relative}
   .hz2-text::before,.hz2-text::after{content:'';display:block;width:75%;height:1.5px;background:#a08400;margin-left:auto}
@@ -98,12 +104,12 @@ const reviews = reviewsDisplay();
   .hz2-copy{font-family:var(--narrow);font-size:9cqi;font-weight:700;text-transform:uppercase;line-height:1;letter-spacing:-.02em;margin:0}
   .hz2-secondary{font-family:var(--mono);font-size:1.8cqi;text-transform:uppercase;letter-spacing:.1em;margin:0;opacity:.55;padding:0}
   .hz-3{grid-area:three;min-height:220px;padding:0;overflow:hidden}
-  .hz3-img{width:100%;height:100%;object-fit:cover;display:block}
+  .hz3-img{width:100%;height:100%;object-fit:contain;display:block}
   .hz-4{grid-area:four;background:var(--yellow);color:var(--ink);min-height:120px;align-items:center;justify-content:center;padding:28px 36px;container-type:inline-size}
   .hz4-copy{font-family:var(--display);font-size:clamp(14px,2.2cqi,18px);font-weight:600;line-height:1.55;margin:0}
   .hz4-mark{background:var(--ink);color:var(--cream);padding:1px 7px;font-style:normal}
   .hz-5{grid-area:five;background:var(--yellow);color:var(--ink);min-height:120px;align-items:flex-start;justify-content:center;flex-direction:column;padding:28px 32px;gap:16px;container-type:inline-size}
-  .hz5-btn{display:inline-flex;align-items:center;background:var(--ink);color:var(--cream);font-family:var(--mono);font-size:clamp(11px,1.8cqi,15px);font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:14px 20px;text-decoration:none;white-space:nowrap}
+  .hz5-btn{display:inline-flex;align-items:center;background:transparent;color:var(--ink);border:2.5px solid var(--ink);font-family:var(--mono);font-size:clamp(11px,1.8cqi,15px);font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:14px 20px;text-decoration:none;white-space:nowrap}
   .hz5-link{font-family:var(--mono);font-size:clamp(10px,1.4cqi,12px);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink);text-decoration:none;border-bottom:1.5px solid var(--ink);padding-bottom:2px}
   .hz5-link::before{content:'→  '}
   .hz5-reviews{font-family:var(--mono);font-size:clamp(10px,1.3cqi,12px);font-weight:600;letter-spacing:.04em;line-height:1.5;margin:4px 0 0;color:var(--ink)}
@@ -123,11 +129,22 @@ const reviews = reviewsDisplay();
   .ticker-note{background:var(--ink);color:var(--cream);border-bottom:2.5px solid var(--ink);margin:0;padding:0 20px 13px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;text-align:center;line-height:1.4;opacity:.55}
 
   @media (max-width:960px){
-    /* mobile stacking order: container image, then hz-2, then headline; hz-4/hz-5 stay */
-    .hero-grid{grid-template-areas:"three" "two" "one" "four" "five";grid-template-columns:1fr}
+    /* mobile stacking order (mockup A): container image stays first, then headline, the ZIP price
+       box, the secondary links, then hz-2 and hz-4. Image-first is the owner's call (0f85867). */
+    .hero-grid{grid-template-areas:"three" "one" "zip" "five" "two" "four";grid-template-columns:1fr}
   }
 
   @media (max-width:720px){
     .billboard{line-height:.92}
+    /* Fit image, headline and the ZIP box inside the first 390x844 screen. The image box gets a
+       fixed height and the cutout scales inside it (contain, not cover, so nothing is cropped);
+       the fixed height means no layout shift when the image arrives. */
+    .hero{padding:12px 0 24px}
+    .hz-3{min-height:0;height:150px}
+    .hz-1{padding:12px 4px 12px;gap:8px}
+    .hero-sub{font-size:14px;text-align:left;opacity:.7}
+    .hz-zip{padding:4px 4px 12px 0}
+    .hz-5{min-height:0;padding:16px 4px;gap:14px}
+    .hz-2{min-height:160px}
   }
 </style>
