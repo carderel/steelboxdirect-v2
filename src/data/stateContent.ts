@@ -19,7 +19,7 @@
  * (owner-side decision 2026-12-11); only the official winter sentence inside them is seasonal.
  *
  * NO PRICE FIGURE. A state is not a ZIP, so nothing here may carry a dollar amount. The copy only
- * points to /price/, which prices every ZIP in exactly these four states.
+ * points to /price/, which looks up any valid US ZIP against the live feed (quote as the fallback).
  */
 import { winterNoticeSuffix } from './seasonalNotices';
 
@@ -55,7 +55,7 @@ export const stateContent: Record<string, StateContent> = {
       },
       {
         q: 'Can I see a container price for my Ohio ZIP without calling?',
-        a: 'Yes. Enter your ZIP on our [price tool](/price/) at steelboxdirect.com/price/. It shows the average starting price for each size we stock, delivered to that ZIP, and covers ZIPs in Ohio, Indiana, Kentucky and West Virginia. Your quote may be more or less. If a size shows no instant price, request a quote and we will price it.',
+        a: 'Yes. Enter your ZIP on our [price tool](/price/) at steelboxdirect.com/price/. It shows the average starting price for each size we stock, delivered to that ZIP. Your quote may be more or less. If a size shows no instant price, request a quote and we will price it.',
       },
       {
         q: 'Does winter slow container delivery in Ohio?',

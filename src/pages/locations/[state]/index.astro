@@ -144,10 +144,10 @@ const framingLabel =
       ? `How ${entry.state} is fulfilled`
       : `How ${entry.state} is fulfilled, city by city`;
 
-// HOME STATES (Ohio, Indiana, Kentucky, West Virginia): any state with a home region city. /price/
-// prices every ZIP in exactly these four, so only they get the /price/ link, and they get the
-// callback block (audit items 5a and 7b, 2026-12-09). Neither prints a figure; the no-price rule
-// above still holds.
+// HOME STATES (Ohio, Indiana, Kentucky, West Virginia): any state with a home region city. They get
+// the callback block (audit item 7b, 2026-12-09). The /price/ link is on every state page, because
+// /price/ looks up any valid US ZIP against the live feed (owner decision 2026-12-13). Neither prints
+// a figure; the no-price rule above still holds.
 const isHomeState = homeCities.length > 0;
 
 const regionTag =
@@ -334,7 +334,7 @@ const description =
     <div class="wrap">
       <p class="ls_next_label">Where to go next</p>
       <div class="ls-next-links">
-        {isHomeState && <a href="/price/">Check your price by ZIP</a>}
+        <a href="/price/">Check your price by ZIP</a>
         <a href="/cost/">What a container costs</a>
         {permitEntry && <a href={permitEntry.path}>Permits in {entry.state}</a>}
         <a href="/delivery/">How delivery works</a>
