@@ -232,14 +232,15 @@ export function isBulkLead(data: Pick<QuoteFormData, 'quantity' | 'buyer_notes'>
 }
 
 /**
- * QUOTE DEFAULTS (extra clicks audit, 2026-12-13). The quote form no longer asks Condition (it had
- * one real option, Wind & Water Tight) and makes Primary use and Site access optional. A full quote
+ * QUOTE DEFAULTS (extra clicks audit, 2026-12-13). The quote form no longer asks Condition (we
+ * stock one grade, Wind & Water Tight; new and Cargo Worthy are special request) and makes Primary use and Site access optional. A full quote
  * that leaves one of them out gets the value below, so scoring, both emails and the leads row (whose
  * columns are NOT NULL, and whose condition and access columns are CHECKed) always have one.
  * Only an absent or blank value is filled: anything the buyer sent is kept as sent. The buyer's
  * body is preserved untouched in raw_fields.submission, and the names of the defaulted fields go
  * to raw_fields.computed.defaulted_fields, so the record says which values were not chosen.
- * The seller email marks each defaulted field as not answered (answeredLabel below).
+ * The seller email marks each defaulted field as not answered (answeredLabel below), and the buyer
+ * confirmation leaves out a Condition line the buyer never chose.
  */
 export const QUOTE_DEFAULTS = {
   condition_preference: 'wind_water_tight',
@@ -636,7 +637,12 @@ async function sendSellerEmail(resend: Resend, payload: EmailPayload): Promise<b
   return true;
 }
 
-async function sendBuyerConfirmation(resend: Resend, data: QuoteFormData, replyTo: string): Promise<string | null> {
+async function sendBuyerConfirmation(
+  resend: Resend,
+  data: QuoteFormData,
+  replyTo: string,
+  defaulted: readonly string[] = [],
+): Promise<string | null> {
   // The buyer address is the one recipient we did not write. Send only to an address that passes
   // the same simple check as the seller reply_to (no CR/LF, no second address, one @, a dotted
   // domain), and always as a one-element array. The seller email does not depend on this.
@@ -683,7 +689,7 @@ async function sendBuyerConfirmation(resend: Resend, data: QuoteFormData, replyT
       to: [data.email],
       reply_to: replyTo,
       subject: 'We received your quote request',
-      text: `Hi ${data.name},\n\nWe received your request for a shipping container quote.\n\nYour request summary:${quantitySummaryLine}\n- Size: ${isNewMulti ? sizeSummaryText : getOptionLabel(SIZE_LABELS, data.size_preference)}\n- Condition: ${getOptionLabel(CONDITION_LABELS, data.condition_preference)}\n- ${data.receive_method === 'pickup' ? 'Self pick-up near' : 'Delivery to'}: ${data.delivery_zip}\n- Timeline: ${getOptionLabel(TIMELINE_LABELS, data.timeline)}${rtoSummaryLine}\n\nWhat happens next:\nA seller will review your request and contact you within 4 business hours with pricing and availability for your area.\n\n${allInLine}${rtoHeadsUp}\n\nNo action needed from you. If you have questions, reply to this email.\n\n---\nSteel Box Direct`,
+      text: `Hi ${data.name},\n\nWe received your request for a shipping container quote.\n\nYour request summary:${quantitySummaryLine}\n- Size: ${isNewMulti ? sizeSummaryText : getOptionLabel(SIZE_LABELS, data.size_preference)}${defaulted.includes('condition_preference') ? '' : `\n- Condition: ${getOptionLabel(CONDITION_LABELS, data.condition_preference)}`}\n- ${data.receive_method === 'pickup' ? 'Self pick-up near' : 'Delivery to'}: ${data.delivery_zip}\n- Timeline: ${getOptionLabel(TIMELINE_LABELS, data.timeline)}${rtoSummaryLine}\n\nWhat happens next:\nA seller will review your request and contact you within 4 business hours with pricing and availability for your area.\n\n${allInLine}${rtoHeadsUp}\n\nNo action needed from you. If you have questions, reply to this email.\n\n---\nSteel Box Direct`,
     });
     if (error) {
       console.error('Email send error:', error);
@@ -955,7 +961,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const sellerNotified = await sendSellerNotification(resend, data, leadId, leadScore, distance, dbSaved, rtoBulkRequested, defaulted);
 
     // 3) Buyer confirmation (best effort); record its id only if we have a DB row to update.
-    const emailId = await sendBuyerConfirmation(resend, data, buyerReplyTo(locals));
+    const emailId = await sendBuyerConfirmation(resend, data, buyerReplyTo(locals), defaulted);
     if (emailId && dbSaved && supabase) {
       try {
         await withDeadline(

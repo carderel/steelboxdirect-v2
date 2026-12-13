@@ -37,9 +37,9 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
                    plus the bulk_details box. Hidden selects are NOT required (CSS cannot toggle
                    `required`), so the server reads only as many as the quantity says and treats a
                    blank one as "not sure". Keep values in sync with src/lib/quote-quantity.ts. -->
-              {/* Condition is no longer asked (extra clicks audit, 2026-12-13): it had one real
-                  option, Wind & Water Tight (used), and the server now records that as the
-                  condition (QUOTE_DEFAULTS in submit-quote.ts). Primary use and site access are
+              {/* Condition is no longer asked (extra clicks audit, 2026-12-13): we stock one grade,
+                  Wind & Water Tight (used); new and Cargo Worthy are special request. The server
+                  now records Wind & Water Tight as the condition (QUOTE_DEFAULTS in submit-quote.ts). Primary use and site access are
                   optional; the server stores a blank use as blank and a blank access as not_sure. */}
               <div class="form-grid quote_form_grid">
                 <div class="form-group quote_field">

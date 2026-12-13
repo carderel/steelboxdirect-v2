@@ -117,6 +117,13 @@ describe('a quote without condition, use or access', () => {
     expect(email.Use).toBe('Not answered');
   });
 
+  it('leaves the Condition line out of the buyer confirmation', async () => {
+    await submit(short);
+    const buyer = sendMock.mock.calls.find(([m]) => [m.to].flat().includes('short@example.com'))?.[0];
+    expect(buyer).toBeTruthy();
+    expect(buyer.text).not.toContain('Condition:');
+    expect(buyer.text).toContain('- Size:');
+  });
 
   it('accepts the fields being absent altogether (an old or hand-built body)', async () => {
     const { primary_use, site_access, ...bare } = short;
@@ -139,6 +146,8 @@ describe('values the buyer did send are kept', () => {
     expect(text).toContain('Condition: not_sure\n');
     expect(text).toContain('Access: easy\n');
     expect(text).not.toContain('not answered');
+    const buyer = sendMock.mock.calls.find(([m]) => [m.to].flat().includes('short@example.com'))?.[0];
+    expect(buyer.text).toContain('- Condition: Not sure yet');
   });
 
   it('applyQuoteDefaults fills only absent or blank values', () => {
