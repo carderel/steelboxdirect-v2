@@ -14,7 +14,7 @@ const reviews = reviewsDisplay();
     <div class="hero-grid">
       <div class="hz hz-1">
         <h1 class="billboard">Shipping Containers for Sale<br><span class="swap">That Actually Show Up.</span></h1>
-        <p class="hero-sub">20ft, 40ft &amp; 40ft HC storage containers delivered to your door. No call centers, no runaround.</p>
+        <p class="hero-sub">20ft, 40ft &amp; 40ft HC storage containers delivered to your door.<span class="hero-sub-line">No call centers, no runaround.</span></p>
       </div>
       <div class="hz hz-zip">
         <!-- Primary hero action: compact ZIP price box (plain GET to /price/, no script, no dollar
@@ -84,7 +84,7 @@ const reviews = reviewsDisplay();
   .hero{background:var(--yellow);color:var(--ink);border-bottom:2.5px solid var(--ink);padding:32px 0}
   .hero-grid{
     display:grid;
-    grid-template-areas:"one one" "two three" "zip five" "four five";
+    grid-template-areas:"one one" "two three" "zip three" "four five";
     grid-template-columns:3fr 2fr;
   }
   .hz{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:32px;font-weight:700;color:white}
@@ -93,15 +93,14 @@ const reviews = reviewsDisplay();
   .billboard{font-family:var(--narrow);font-weight:700;font-size:7.5cqi;line-height:1;letter-spacing:-.02em;text-transform:uppercase;margin:0}
   .billboard .swap{color:var(--c3-deliver)}
   .hero-sub{font-size:.75em;font-weight:400;line-height:1.4;margin:0;opacity:.6;text-align:right;width:100%}
+  /* Owner call: this sentence always sits on its own line. `.hz span` adds chip padding, so reset it. */
+  .hero-sub .hero-sub-line{display:block;padding:0}
   .hz-zip{grid-area:zip;display:block;font-family:var(--display);font-size:16px;font-weight:400;color:var(--ink);align-self:start;
     /* Desktop: directly under the hz-2 block, spanning the same width as its rule lines. hz-2 pads
        28px left and 16px right, the arrow column is 72px, and the rules cover the right 75% of the
        text column, so the left edge sits 25% into that column. */
     padding:4px 88px 8px calc(28px + (100% - 116px) * .25)}
   .hz-zip .zpb{max-width:none}
-  /* The image row is taller than the hz-2 block, which leaves a gap under its bottom rule; pull
-     the box up so it sits just under that rule (desktop only, reset in the stacked layout). */
-  @media (min-width:961px){.hz-zip{margin-top:-36px;position:relative;z-index:1}}
   .hz-2{grid-area:two;background:var(--yellow);color:var(--ink);min-height:220px;flex-direction:row;align-items:center;padding:20px 16px 20px 28px;gap:0;container-type:inline-size}
   .hz2-text{flex:1;display:flex;flex-direction:column;gap:10px;container-type:inline-size;text-align:right;padding:14px 0;position:relative}
   .hz2-text::before,.hz2-text::after{content:'';display:block;width:75%;height:1.5px;background:#a08400;margin-left:auto}
@@ -123,6 +122,26 @@ const reviews = reviewsDisplay();
   .hz5-reviews{font-family:var(--mono);font-size:clamp(10px,1.3cqi,12px);font-weight:600;letter-spacing:.04em;line-height:1.5;margin:4px 0 0;color:var(--ink)}
   .hz5-reviews span{letter-spacing:0;margin-right:.15em}
   .hz5-reviews a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+
+  /* Desktop fold fit (owner, 2026-12-12): the whole ZIP box, its coverage line included, must sit
+     inside the first 1366x768 and 1440x900 screen. The image spans the hz-2 and ZIP rows and is
+     positioned inside that box, so the photo no longer sets the row height and the box sits right
+     under the hz-2 bottom rule with no pull-up. The box size comes from the text column alone, so
+     the image arriving causes no layout shift. Spacing and type are tightened modestly here only. */
+  @media (min-width:961px){
+    .hero{padding-top:14px}
+    .hz-1{padding:10px 32px 8px;gap:6px}
+    .billboard{font-size:6.8cqi}
+    .hero-sub{font-size:18px;line-height:1.35}
+    .hz-2{min-height:0;padding:4px 16px 2px 28px}
+    .hz2-text{gap:8px;padding:6px 0}
+    .hz2-text::before{margin-bottom:10px}
+    .hz2-text::after{margin-top:10px}
+    .hz2-copy{font-size:7.6cqi;text-wrap:balance}
+    .hz-3{position:relative}
+    .hz3-img{position:absolute;inset:0}
+    .hz-4{align-items:flex-start}
+  }
 
   /* Ticker */
   .ticker{background:var(--ink);color:var(--yellow);border-top:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);overflow:hidden;white-space:nowrap;padding:14px 0;font-family:var(--narrow);font-weight:700;font-size:20px;text-transform:uppercase;letter-spacing:-.01em}
