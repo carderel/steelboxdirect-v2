@@ -184,3 +184,14 @@ describe('city callback form sends no metro ZIP as the lead ZIP', () => {
     expect(src).toContain('priced from metro center ZIP ${priceZip}');
   });
 });
+
+// Review fix (2026-12-13): the homepage CTA already has its own h2 ("Ready? Let's talk."), so its
+// CallbackForm drops the block's default "Get Your Price" h2 rather than stacking a second one.
+describe('homepage callback form does not stack a second heading', () => {
+  it('passes showHeading={false}, and the component honours it', () => {
+    const cta = readFileSync(join(ROOT, 'src/components/home/CtaSection.astro'), 'utf8');
+    expect(cta).toMatch(/<CallbackForm[^>]*showHeading=\{false\}/);
+    expect(FORM_SRC).toContain('{showHeading && <h2 class="section-title">{title}</h2>}');
+    expect(FORM_SRC).toContain('showHeading = true');
+  });
+});

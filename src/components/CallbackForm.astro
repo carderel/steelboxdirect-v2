@@ -27,6 +27,12 @@ interface Props {
   sizePreference?: string;
   /** The h2. Defaults to "Get Your {sizeLabel} Price", or "Get Your Price" with no size. */
   heading?: string;
+  /**
+   * False drops the block's own h2, for a section that already heads it (the homepage closing CTA,
+   * whose "Ready? Let's talk." would otherwise sit directly above "Get Your Price"). Default true,
+   * so every other placement renders exactly as before.
+   */
+  showHeading?: boolean;
   /** Optional paragraph under the h2, for pages that already had closing copy. */
   intro?: string;
   /** Door 2 link. Defaults to /quote/ with ?size= when a size is known. */
@@ -45,6 +51,7 @@ const {
   sizeLabel,
   sizePreference,
   heading,
+  showHeading = true,
   intro,
   quoteHref,
   quoteLabel = 'Build my full quote',
@@ -69,7 +76,7 @@ const ids = {
 ---
 
 <div class="two-door" data-cb-root>
-  <h2 class="section-title">{title}</h2>
+  {showHeading && <h2 class="section-title">{title}</h2>}
   {intro && <p class="two-door-intro">{intro}</p>}
   <div class="doors">
     <div class="door door-call">
