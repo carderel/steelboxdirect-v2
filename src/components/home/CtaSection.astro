@@ -1,11 +1,18 @@
 ---
+// The closing ask. Since 2026-12-13 (extra clicks audit, fix 1) it carries the shared CallbackForm
+// instead of a lone "Get my quote" button, so a homepage visitor can reach Doug without a hop. Door 2
+// of the form keeps the /quote/ link with the old button label. No new script: CallbackForm's own
+// bundled script binds every block on the page through its own root.
+import CallbackForm from '../CallbackForm.astro';
 ---
 <!-- ============ §08 CTA ============ -->
 <section class="cta" id="cta">
   <div class="inner cta_inner">
     <h2 class="big">Ready? <em>Let's talk.</em></h2>
     <p>A quote is just information. Tell us what you're protecting, and we'll send a real number and a delivery window. Usually within 4 business hours.</p>
-    <a class="btn" href="/quote/">Get my quote <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
+    <div class="cta_form">
+      <CallbackForm id="home-cb" source="home-cta" quoteLabel="Get my quote" />
+    </div>
     <div class="reassure cta_reassure">
       <span>No obligation</span>
       <span>Real human replies</span>
@@ -22,6 +29,10 @@
   .cta .big{font-family:var(--narrow);font-weight:700;font-size:clamp(60px,11vw,180px);line-height:.84;letter-spacing:-.02em;text-transform:uppercase;margin:0 0 32px}
   .cta .big em{color:var(--c2-cond)}
   .cta p{font-size:22px;line-height:1.4;max-width:640px;margin:0 auto 40px;font-weight:500}
+  /* The form sits on the yellow band: left aligned like everywhere else it renders, and the call
+     door's offset shadow switched to ink, since a yellow shadow on yellow would vanish. */
+  .cta .cta_form{max-width:1000px;margin:0 auto;text-align:left}
+  .cta .cta_form :global(.door-call){box-shadow:8px 8px 0 var(--ink)}
   .cta .btn{display:inline-flex;align-items:center;gap:10px;padding:22px 32px;background:var(--ink);color:var(--yellow);font-family:var(--narrow);font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.02em;border:2.5px solid var(--ink);transition:background .15s,color .15s;cursor:pointer}
   .cta .btn:hover{background:var(--yellow);color:var(--ink)}
   .cta .btn svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.6;fill:none}

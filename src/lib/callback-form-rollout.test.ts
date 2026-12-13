@@ -88,6 +88,8 @@ describe('pages that render CallbackForm give each block its own id', () => {
     'src/pages/rent-to-own/index.astro',
     'src/pages/locations/[state]/index.astro',
     'src/pages/locations/[state]/[citySlug].astro',
+    // Extra clicks release (2026-12-13).
+    'src/components/home/CtaSection.astro',
   ];
   for (const rel of pages) {
     it(rel, () => {
@@ -95,6 +97,28 @@ describe('pages that render CallbackForm give each block its own id', () => {
       const uses = src.match(/<CallbackForm[\s\S]*?\/>/g) ?? [];
       expect(uses.length).toBeGreaterThan(0);
       for (const use of uses) expect(use).toMatch(/\sid="[a-z-]+"/);
+    });
+  }
+});
+
+// Extra clicks release (2026-12-13). Each new placement names itself, so the seller email's
+// "Form:" line tells Doug where the lead came from. The slugs must be distinct and must pass the
+// component's own shape check (lowercase, digits, hyphens, 40 characters at most).
+describe('new placements pass a distinct lead source', () => {
+  const placements: Record<string, string> = {
+    'src/components/home/CtaSection.astro': 'home-cta',
+  };
+  it('uses each slug once', () => {
+    const slugs = Object.values(placements);
+    expect(new Set(slugs).size).toBe(slugs.length);
+  });
+  for (const [rel, slug] of Object.entries(placements)) {
+    it(`${rel} sends source "${slug}"`, () => {
+      expect(slug).toMatch(/^[a-z0-9-]{1,40}$/);
+      const src = readFileSync(join(ROOT, rel), 'utf8');
+      const uses = src.match(/<CallbackForm[\s\S]*?\/>/g) ?? [];
+      expect(uses.length).toBeGreaterThan(0);
+      for (const use of uses) expect(use).toContain(`source="${slug}"`);
     });
   }
 });
