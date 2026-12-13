@@ -137,7 +137,7 @@ describe('zipPrice: any valid US ZIP reaches the feed (owner decision 2026-12-13
   });
 
   it('uses the owner coverage line word for word', () => {
-    expect(ZIP_COVERAGE_NOTE).toBe('Get an instant price on shipping containers for any US ZIP.');
+    expect(ZIP_COVERAGE_NOTE).toBe('Get an instant price on shipping containers for your ZIP.');
   });
 });
 

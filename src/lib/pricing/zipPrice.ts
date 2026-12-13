@@ -69,7 +69,7 @@ export const SIZE_OPTIONS: { value: string; label: string }[] = [
 ];
 
 /** The coverage line under every ZIP price form. Owner wording 2026-12-13. */
-export const ZIP_COVERAGE_NOTE = 'Get an instant price on shipping containers for any US ZIP.';
+export const ZIP_COVERAGE_NOTE = 'Get an instant price on shipping containers for your ZIP.';
 
 /** Display wording per size, the same words the city page price lines use. */
 export const SIZE_LABEL: Record<ZipSku, string> = {
