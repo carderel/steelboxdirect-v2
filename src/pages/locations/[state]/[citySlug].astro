@@ -236,12 +236,12 @@ const nearbyCities = (c.nearby ?? [])
   .map((n) => ({ anchor: n.anchor, href: `/locations/${n.city.stateSlug}/${n.city.slug}/` }));
 
 // The callback form at the foot of the page (#talk-to-doug), which the ZIP callout now also links
-// to (extra clicks release, 2026-12-13). On a priced page it carries the named ZIP and a one line
-// summary of the figures shown, both built from the same feed values as the block above and never
-// typed, so Doug's email says which ZIP and prices the caller was reading. The summary says outright
-// that the ZIP is the metro center, so it is not mistaken for the caller's own. Unpriced pages send
-// neither. Data for Doug only: nothing here is rendered.
-const cbZip = showPrice ? priceZip : undefined;
+// to (extra clicks release, 2026-12-13). On a priced page it carries a one line summary of the
+// figures shown, built from the same feed values as the block above and never typed, so Doug's email
+// says which prices the caller was reading. The metro ZIP travels ONLY inside that summary, which
+// labels it the metro center: it is deliberately not sent as the form's zip, because the seller
+// email prints that as "ZIP:" and in the subject, where Doug would read it as the caller's own
+// address. Unpriced pages send no summary. Data for Doug only: nothing here is rendered.
 const cbPriceContext = showPrice
   ? `${c.city} page, priced from metro center ZIP ${priceZip}: ${priceLines
       .map((line) => `${SIZE_DISPLAY[line.key] ?? line.label} ${formatPrice(line.delivered)}`)
@@ -601,7 +601,6 @@ const cityPrice = showPrice
         heading={c.cta.headline}
         intro={c.cta.body}
         quoteLabel="Get My Local Quote"
-        zip={cbZip}
         source="city-callout"
         priceContext={cbPriceContext}
       />

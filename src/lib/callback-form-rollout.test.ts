@@ -169,3 +169,18 @@ describe('floating sidebar main button', () => {
     expect(secondary).toContain('href="/quote/"');
   });
 });
+
+// Review fix (2026-12-13): the city form must not send the metro centroid ZIP as delivery_zip. The
+// seller email prints that as the lead's ZIP, and it is not the caller's. The ZIP stays only inside
+// the price summary, which names it the metro center.
+describe('city callback form sends no metro ZIP as the lead ZIP', () => {
+  const src = readFileSync(join(ROOT, 'src/pages/locations/[state]/[citySlug].astro'), 'utf8');
+  it('passes no zip prop to CallbackForm', () => {
+    const uses = src.match(/<CallbackForm[\s\S]*?\/>/g) ?? [];
+    expect(uses.length).toBeGreaterThan(0);
+    for (const use of uses) expect(use).not.toMatch(/\szip=/);
+  });
+  it('keeps the metro ZIP labelled inside the price summary', () => {
+    expect(src).toContain('priced from metro center ZIP ${priceZip}');
+  });
+});
