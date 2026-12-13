@@ -3,9 +3,12 @@
 // In memory, per Worker instance, sliding window rate limiter keyed on a string (the callers use
 // CF-Connecting-IP, which Cloudflare's edge sets and overwrites on any client-sent copy).
 //
-// Extracted from /api/submit-quote (F3, 2026-12-11) so /price/ can reuse it (2026-12-13). Behavior is
+// Extracted from /api/submit-quote (F3, 2026-12-11) so /price/ can reuse it (2026-12-13). Limits are
 // unchanged for submit-quote: a request over the limit is rejected and NOT recorded, every other
-// request is recorded, and the key map is capped by dropping the least recently seen key.
+// request is recorded, and the key map is capped by dropping the least recently seen key. A rejected
+// request still counts as seen (2026-12-13 review): its key moves to the recently seen end, so a busy
+// key that keeps hitting the limit is not the first one evicted when the map is full, which would
+// hand it a fresh window.
 //
 // BEST EFFORT ONLY. Cloudflare spreads requests over many instances, so each instance counts on its
 // own. Edge rules (WAF rate limiting) are the real control; this only blunts a burst on one instance.
@@ -32,6 +35,8 @@ export function createRateLimiter(opts: { max: number; windowMs: number; maxKeys
     over(key, now = Date.now()) {
       const hits = live(key, now);
       if (hits.length >= max) {
+        // Not recorded, but re-inserted so Map order still says this key was just seen.
+        recent.delete(key);
         recent.set(key, hits);
         return true;
       }

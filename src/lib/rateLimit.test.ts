@@ -35,6 +35,16 @@ describe('createRateLimiter', () => {
     expect(l.over('a', 0)).toBe(false);
   });
 
+  it('a rejected key moves to the recently seen end and is not evicted first', () => {
+    const l = createRateLimiter({ max: 1, windowMs: 1000, maxKeys: 2 });
+    l.over('busy', 0); // recorded
+    l.over('b', 1); // recorded; order busy, b
+    expect(l.over('busy', 2)).toBe(true); // rejected, order now b, busy
+    l.over('c', 3); // evicts b, not busy
+    expect(l.over('busy', 4)).toBe(true); // still limited: its window survived
+    expect(l.over('b', 5)).toBe(false); // b was evicted, so it starts fresh
+  });
+
   it('reset empties every key', () => {
     const l = createRateLimiter({ max: 1, windowMs: 1000 });
     l.over('a', 0);
