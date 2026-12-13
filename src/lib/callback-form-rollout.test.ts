@@ -154,3 +154,18 @@ describe('city ZIP callout jumps to the callback form', () => {
     expect(src.slice(target, src.indexOf('</BaseLayout>'))).toContain('<CallbackForm');
   });
 });
+
+// The floating sidebar's main button goes to /price/ (one hop to the inline callback there), not
+// to the size guide (three hops). The guide and /quote/ stay as secondary links.
+describe('floating sidebar main button', () => {
+  const src = readFileSync(join(ROOT, 'src/components/FloatingSidebar.astro'), 'utf8');
+  it('sends the primary button to /price/', () => {
+    const primary = src.slice(src.indexOf('class="sbf-primary"'), src.indexOf('class="sbf-or"'));
+    expect(primary).toMatch(/<a class="sbf-btn" href="\/price\/"/);
+  });
+  it('keeps the size guide and /quote/ as secondary links', () => {
+    const secondary = src.slice(src.indexOf('class="sbf-secondary"'), src.indexOf('</aside>'));
+    expect(secondary).toContain('href="/size/"');
+    expect(secondary).toContain('href="/quote/"');
+  });
+});

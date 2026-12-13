@@ -5,26 +5,28 @@
     <span class="tag"><span class="dot"></span>Two ways to start</span>
     <button class="close" id="sbf-close" aria-label="Hide">×</button>
   </div>
+  {/* Main button goes to /price/ (extra clicks release, 2026-12-13): the delivered price for a ZIP,
+      with the inline callback form under it, one hop to a contact field. It used to start the size
+      guide, three hops from a form; the guide and /quote/ stay as the secondary links. */}
   <div class="sbf-primary">
-    <div class="mini">→ Recommended · Takes 5 min</div>
-    <p class="sbf-title">Not sure what you need?</p>
-    <p>Answer 5 quick questions. We'll recommend the right size, condition, and delivery method for your property before you pay a cent.</p>
-    <a class="sbf-btn" href="/size/">
-      <span>Start the container guide</span>
+    <div class="mini">→ Recommended</div>
+    <p class="sbf-title">What will it cost?</p>
+    <p>Enter your ZIP to check the delivered price, and ask Doug to call you from the same page.</p>
+    <a class="sbf-btn" href="/price/">
+      <span>Check your price by ZIP</span>
       <span class="arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
     </a>
   </div>
   <div class="sbf-or"><span>OR</span></div>
   <div class="sbf-secondary">
-    <div class="mini">Already know what you need?</div>
-    <p class="sbf-subtitle">Skip ahead. Just get me a quote.</p>
-    <a class="sbf-ghost" href="/quote/">
-      <span>Send me a quote →</span>
+    <div class="mini">Not sure what you need?</div>
+    <p class="sbf-subtitle">Get help, or go straight to a quote.</p>
+    <a class="sbf-ghost" href="/size/">
+      <span>Start the container guide →</span>
       <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
     </a>
-    <!-- /price/ beside /quote/ (audit item 5b, 2026-12-09): the delivered price for a ZIP, no form. -->
-    <a class="sbf-ghost sbf-ghost-price" href="/price/">
-      <span>Check your price by ZIP →</span>
+    <a class="sbf-ghost" href="/quote/">
+      <span>Send me a quote →</span>
       <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
     </a>
   </div>
