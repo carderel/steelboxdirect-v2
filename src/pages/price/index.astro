@@ -59,6 +59,7 @@ import {
   type ZipSku,
 } from '../../lib/pricing/zipPrice';
 import { quoteHrefFromPrice, quoteSizeFromPriceParam } from '../../lib/quote-handoff';
+import { PHONE_DISPLAY, PHONE_TEL_HREF } from '../../data/contact';
 import CallbackForm from '../../components/CallbackForm.astro';
 import { PRICE_RATE_LIMIT_MESSAGE, priceLookupGate } from '../../lib/pricing/priceRateLimit';
 
@@ -306,7 +307,7 @@ const cbHeading = view === 'result' && lines.length > 0 ? 'Want Doug to confirm 
 
         <div class="zp-cb">
           <CallbackForm id="zp-cb" heading={cbHeading} sizePreference={cbSize} zip={zip} source="price-page" priceContext={cbPriceContext} quoteHref={quoteHref} quoteLabel="Use the full quote form" />
-          <p class="zp_cb_phone"><a class="btn-ghost" href="tel:+15135462543">Or call (513) 546-2543</a></p>
+          <p class="zp_cb_phone"><a class="btn-ghost" href={PHONE_TEL_HREF}>Or call {PHONE_DISPLAY}</a></p>
         </div>
       </div>
     </section>
@@ -329,7 +330,7 @@ const cbHeading = view === 'result' && lines.length > 0 ? 'Want Doug to confirm 
         ) : (
           <div class="zp-cb">
             <CallbackForm id="zp-cb" heading={cbHeading} sizePreference={cbSize} zip={zip} source="price-page" priceContext={cbPriceContext} quoteHref={quoteHref} quoteLabel="Use the full quote form" />
-            <p class="zp_cb_phone"><a class="btn-ghost" href="tel:+15135462543">Or call (513) 546-2543</a></p>
+            <p class="zp_cb_phone"><a class="btn-ghost" href={PHONE_TEL_HREF}>Or call {PHONE_DISPLAY}</a></p>
           </div>
         )}
       </div>

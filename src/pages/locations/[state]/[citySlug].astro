@@ -13,6 +13,7 @@ import CallbackForm from '../../../components/CallbackForm.astro';
 import { countiesForCity } from '../../../data/permitCounties';
 import { postsLinkingTo } from '../../../lib/postsLinkingTo';
 import { citySaleHeading, cityPriceFaq, CITY_PRICE_FAQ_IN_SCHEMA } from '../../../lib/cityPage/forSale';
+import { PHONE_DISPLAY, PHONE_TEL_HREF } from '../../../data/contact';
 
 export function getStaticPaths() {
   return cities.map((c) => ({ params: { state: c.stateSlug, citySlug: c.slug }, props: { city: c } }));
@@ -158,9 +159,10 @@ const priceEffectiveSince = metroPrices
 // second way of talking about the same thing.
 //
 // It renders inside the price conditional deliberately. With no figure there is no ZIP to name and
-// nothing for an exact price to be exact against, so an unpriced metro renders no band at all, and
-// the call path that metro keeps is the header, the footer and the facts strip, every one of which
-// carries the same number on every page of the site.
+// nothing for an exact price to be exact against, so an unpriced metro gets no price band and no ZIP
+// callout. Since 2026-12-13 it gets a plain line instead (.local-price-link, below the price section)
+// with the /price/ link and the phone, and no figure, ZIP or date; the header, the footer and the
+// facts strip carry the same number as before.
 const priceZip = centroid ? centroid.zip : '';
 // The /price/ tool looks up any valid US ZIP against the live feed (owner decision 2026-12-13), and
 // a ZIP the feed cannot serve gets a quote path there, so the callout offers it beside the phone on
@@ -366,7 +368,7 @@ const cityPrice = showPrice
       <div class="wrap">
         <p class="local_price_link_text">
           <a href="/price/">Enter your ZIP for an instant price</a>, or call
-          <a href="tel:+15135462543">(513) 546-2543</a> for the price to your address.
+          <a href={PHONE_TEL_HREF}>{PHONE_DISPLAY}</a> for the price to your address.
         </p>
       </div>
     </section>

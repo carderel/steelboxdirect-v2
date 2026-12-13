@@ -147,6 +147,7 @@ describe('/price/ renders the callback block under every answer with a ZIP', () 
   });
 
   it('keeps the phone link next to the form', () => {
-    expect(PAGE.match(/<p class="zp_cb_phone"><a class="btn-ghost" href="tel:\+15135462543">/g)?.length).toBe(2);
+    expect(PAGE.match(/<p class="zp_cb_phone"><a class="btn-ghost" href=\{PHONE_TEL_HREF\}>Or call \{PHONE_DISPLAY\}<\/a><\/p>/g)?.length).toBe(2);
+    expect(PAGE).not.toContain('(513) 546-2543</a></p>');
   });
 });
