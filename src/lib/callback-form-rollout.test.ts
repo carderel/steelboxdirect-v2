@@ -107,6 +107,7 @@ describe('pages that render CallbackForm give each block its own id', () => {
 describe('new placements pass a distinct lead source', () => {
   const placements: Record<string, string> = {
     'src/components/home/CtaSection.astro': 'home-cta',
+    'src/pages/locations/[state]/[citySlug].astro': 'city-callout',
   };
   it('uses each slug once', () => {
     const slugs = Object.values(placements);
@@ -121,4 +122,23 @@ describe('new placements pass a distinct lead source', () => {
       for (const use of uses) expect(use).toContain(`source="${slug}"`);
     });
   }
+});
+
+// The ZIP callout under a city price jumps to the callback form at the foot of the same page, and
+// that form renders unconditionally, so the jump has a target on every city page.
+describe('city ZIP callout jumps to the callback form', () => {
+  const src = readFileSync(join(ROOT, 'src/pages/locations/[state]/[citySlug].astro'), 'utf8');
+  it('links #talk-to-doug from inside the callout', () => {
+    const start = src.indexOf('class="zip-callout"');
+    expect(start).toBeGreaterThan(0);
+    const callout = src.slice(start, src.indexOf('</section>', start));
+    expect(callout).toContain('href="#talk-to-doug"');
+  });
+  it('renders the target section outside every conditional', () => {
+    const target = src.indexOf('id="talk-to-doug"');
+    expect(target).toBeGreaterThan(0);
+    const before = src.slice(src.lastIndexOf('\n  <section', target), target);
+    expect(before).toContain('<section class="cta-section local_cta"');
+    expect(src.slice(target, src.indexOf('</BaseLayout>'))).toContain('<CallbackForm');
+  });
 });

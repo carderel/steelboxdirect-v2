@@ -235,6 +235,19 @@ const nearbyCities = (c.nearby ?? [])
   .filter((n): n is { anchor: string; city: City } => Boolean(n.city) && n.city!.slug !== c.slug)
   .map((n) => ({ anchor: n.anchor, href: `/locations/${n.city.stateSlug}/${n.city.slug}/` }));
 
+// The callback form at the foot of the page (#talk-to-doug), which the ZIP callout now also links
+// to (extra clicks release, 2026-12-13). On a priced page it carries the named ZIP and a one line
+// summary of the figures shown, both built from the same feed values as the block above and never
+// typed, so Doug's email says which ZIP and prices the caller was reading. The summary says outright
+// that the ZIP is the metro center, so it is not mistaken for the caller's own. Unpriced pages send
+// neither. Data for Doug only: nothing here is rendered.
+const cbZip = showPrice ? priceZip : undefined;
+const cbPriceContext = showPrice
+  ? `${c.city} page, priced from metro center ZIP ${priceZip}: ${priceLines
+      .map((line) => `${SIZE_DISPLAY[line.key] ?? line.label} ${formatPrice(line.delivered)}`)
+      .join(', ')} delivered, in effect since ${priceEffectiveSince}`
+  : undefined;
+
 const cityPrice = showPrice
   ? {
       zip: priceZip,
@@ -354,6 +367,7 @@ const cityPrice = showPrice
               <span class="callout-act-num">(513) 546-2543</span>
             </span>
           </a>
+          <a class="callout-alt" href="#talk-to-doug">Or have Doug call me</a>
           <a class="callout-alt" href="/price/">Or enter your ZIP for an instant price</a>
         </div>
         <div class="callout-hazard" aria-hidden="true"></div>
@@ -587,6 +601,9 @@ const cityPrice = showPrice
         heading={c.cta.headline}
         intro={c.cta.body}
         quoteLabel="Get My Local Quote"
+        zip={cbZip}
+        source="city-callout"
+        priceContext={cbPriceContext}
       />
     </div>
   </section>
@@ -710,6 +727,8 @@ const cityPrice = showPrice
   .stat .l { font-family: var(--mono); font-size: 10px; text-transform: uppercase; opacity: .6; letter-spacing: .1em; margin-top: 4px; display: block; }
 
   .cta-section { padding: 64px 0 80px; background: var(--cream); border-top: 2.5px solid var(--ink); }
+  /* Jumped to from the ZIP callout; same offset as the product page's #talk-to-doug. */
+  #talk-to-doug { scroll-margin-top: 80px; }
 
   @media (max-width: 960px) { .row { grid-template-columns: 1fr; gap: 48px; } }
   @media (max-width: 768px) {
