@@ -113,7 +113,7 @@ describe('pages that render CallbackForm give each block its own id', () => {
 describe('new placements pass a distinct lead source', () => {
   const placements: Record<string, string> = {
     'src/components/home/CtaSection.astro': 'home-cta',
-    'src/pages/locations/[state]/[citySlug].astro': 'city-callout',
+    'src/pages/locations/[state]/[citySlug].astro': 'city-page',
     'src/pages/for/homeowners/index.astro': 'for-homeowners',
     'src/pages/for/contractors/index.astro': 'for-contractors',
     'src/pages/for/farmers/index.astro': 'for-farmers',
