@@ -47,7 +47,7 @@ import {
   SIZE_LABEL,
   SIZE_PAGE,
   SIZE_OPTIONS,
-  SIZE_PARAM,
+  sizeSkuFromParam,
   ZIP_COVERAGE_NOTE,
   cacheFromRuntime,
   dateLabel,
@@ -58,7 +58,7 @@ import {
   type LookupOutcome,
   type ZipSku,
 } from '../../lib/pricing/zipPrice';
-import { QUOTE_SIZE_FROM_PRICE_PARAM, quoteHrefFromPrice } from '../../lib/quote-handoff';
+import { quoteHrefFromPrice, quoteSizeFromPriceParam } from '../../lib/quote-handoff';
 import CallbackForm from '../../components/CallbackForm.astro';
 import { PRICE_RATE_LIMIT_MESSAGE, priceLookupGate } from '../../lib/pricing/priceRateLimit';
 
@@ -68,7 +68,7 @@ const params = Astro.url.searchParams;
 const hasQuery = Astro.url.search.length > 1;
 const rawZip = params.get('zip');
 const rawSize = params.get('size') ?? '';
-const selectedSku: ZipSku | null = SIZE_PARAM[rawSize] ?? null;
+const selectedSku: ZipSku | null = sizeSkuFromParam(rawSize);
 
 // The adapter puts the Cloudflare runtime on locals. In dev it may be a proxy, or absent.
 const runtime = (Astro.locals as { runtime?: { cf?: unknown; caches?: unknown; ctx?: { waitUntil?: (p: Promise<unknown>) => void } } }).runtime;
@@ -160,7 +160,7 @@ const quoteHref = quoteHrefFromPrice({ zip: zip || null, priceSize: rawSize });
 // a ZIP (priced, not serviceable, error, rate limited), so the visitor reaches Doug without leaving
 // the page. It sends the ZIP, the size (in the /quote/ vocabulary) and lead_source "price-page", all
 // printed in the callback seller email. Its second door is the plain /quote/ link, prefilled.
-const cbSize = QUOTE_SIZE_FROM_PRICE_PARAM[rawSize];
+const cbSize = quoteSizeFromPriceParam(rawSize);
 // The price the visitor just saw, as data for Doug's email only (never rendered): every figure comes
 // from the feed result through formatPrice, scoped to the ZIP and dated with the checked day.
 const cbPriceContext =

@@ -21,6 +21,16 @@ export const QUOTE_SIZE_FROM_PRICE_PARAM: Readonly<Record<string, string>> = {
   '40hc': '40ft_hc',
 };
 
+/**
+ * The /quote/ size value for a /price/ size param, or undefined. An own-key check, so an inherited
+ * name such as ?size=constructor, toString or __proto__ never resolves to an Object.prototype member.
+ */
+export function quoteSizeFromPriceParam(raw: string | null | undefined): string | undefined {
+  return typeof raw === 'string' && Object.hasOwn(QUOTE_SIZE_FROM_PRICE_PARAM, raw)
+    ? QUOTE_SIZE_FROM_PRICE_PARAM[raw]
+    : undefined;
+}
+
 /** A 5 digit US ZIP, or null. Anything else (ZIP+4, letters, blanks) is dropped, never guessed at. */
 export function quoteZipFromParam(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -36,7 +46,7 @@ export function quoteHrefFromPrice(opts: { zip?: string | null; priceSize?: stri
   const params = new URLSearchParams();
   const zip = quoteZipFromParam(opts.zip ?? null);
   if (zip) params.set('zip', zip);
-  const size = opts.priceSize ? QUOTE_SIZE_FROM_PRICE_PARAM[opts.priceSize] : undefined;
+  const size = quoteSizeFromPriceParam(opts.priceSize);
   if (size) params.set('size', size);
   const qs = params.toString();
   return qs ? `/quote/?${qs}` : '/quote/';

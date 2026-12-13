@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { QUOTE_SIZE_FROM_PRICE_PARAM, quoteHrefFromPrice, quoteZipFromParam } from './quote-handoff';
-import { SIZE_PARAM } from './pricing/zipPrice';
+import { QUOTE_SIZE_FROM_PRICE_PARAM, quoteHrefFromPrice, quoteSizeFromPriceParam, quoteZipFromParam } from './quote-handoff';
+import { SIZE_PARAM, sizeSkuFromParam } from './pricing/zipPrice';
 
 const ROOT = join(__dirname, '..', '..');
 const quoteSrc = readFileSync(join(ROOT, 'src/pages/quote/index.astro'), 'utf8');
@@ -74,5 +74,21 @@ describe('/price/ wiring', () => {
   it('/quote/ prefills #delivery_zip through the shared validator', () => {
     expect(quoteSrc).toContain('quoteZipFromParam(');
     expect(quoteSrc).toMatch(/getElementById\('delivery_zip'\)/);
+  });
+});
+
+describe('size params never resolve to inherited object members (review 2026-12-13)', () => {
+  for (const bad of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
+    it(`?size=${bad}`, () => {
+      expect(quoteSizeFromPriceParam(bad)).toBeUndefined();
+      expect(sizeSkuFromParam(bad)).toBeNull();
+      expect(quoteHrefFromPrice({ zip: '45202', priceSize: bad })).toBe('/quote/?zip=45202');
+    });
+  }
+  it('still maps the real values', () => {
+    expect(quoteSizeFromPriceParam('40hc')).toBe('40ft_hc');
+    expect(sizeSkuFromParam('20')).toBe('20ftCargo');
+    expect(sizeSkuFromParam('')).toBeNull();
+    expect(sizeSkuFromParam(null)).toBeNull();
   });
 });

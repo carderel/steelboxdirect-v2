@@ -58,6 +58,14 @@ export const SIZE_PARAM: Record<string, ZipSku> = {
 };
 
 /**
+ * The SKU for a size query parameter, or null. An own-key check, so an inherited name such as
+ * ?size=constructor, toString or __proto__ never resolves to an Object.prototype member.
+ */
+export function sizeSkuFromParam(raw: string | null | undefined): ZipSku | null {
+  return typeof raw === 'string' && Object.hasOwn(SIZE_PARAM, raw) ? SIZE_PARAM[raw] : null;
+}
+
+/**
  * The size choices on every ZIP price form: /price/ itself and the ZipPriceBox component that sends
  * visitors there from other pages. The empty value means all sizes. Values are SIZE_PARAM keys.
  */
@@ -132,8 +140,8 @@ export function zipParamTarget(raw: unknown): { kind: 'invalid' } | { kind: 'loo
  *
  * NOT a gate on the price lookup any more (owner decision 2026-12-13): a typed ZIP anywhere in the US
  * goes to the feed. Still used by guessZipFromCf below, so a bare /price/ visit only auto prices a
- * home region location and crawlers in far data centers get the plain page, and by the city page
- * template to decide whether its price callout offers the /price/ link.
+ * home region location and crawlers in far data centers get the plain page. The city page template
+ * no longer uses it: since 2026-12-13 every city page offers the /price/ link.
  */
 export const SERVICE_PREFIXES: ReadonlyArray<{ state: string; lo: number; hi: number }> = [
   { state: 'Ohio', lo: 430, hi: 459 },
