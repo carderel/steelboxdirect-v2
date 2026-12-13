@@ -62,6 +62,12 @@ interface QuoteFormData {
   gclid?: string;
   fbclid?: string;
   msclkid?: string;
+  // Callback only (2026-12-13): the short slug of the page or placement the callback came from, e.g.
+  // "price-page". Printed in the callback seller email, which is the record for a callback.
+  lead_source?: string;
+  // Callback only (2026-12-13): one line summary of the instant price /price/ showed, built there from
+  // the feed (sizes, delivered figures, ZIP, checked date). Printed in the callback seller email.
+  price_context?: string;
 }
 
 // The database is a convenience; the emails are the record. Neither email may ever depend on
@@ -674,12 +680,18 @@ async function sendSellerNotification(
     const sellerReplyTo = isSafeReplyTo(data.email) ? { reply_to: data.email } : {};
 
     if (data.leadType === 'callback') {
+      // ZIP and form source travel only from pages that know them (CallbackForm zip / source props,
+      // first /price/). Printed only when they pass a strict shape check, so a hand-built body
+      // cannot inject anything; every other callback email is unchanged.
+      const cbZip = typeof data.delivery_zip === 'string' && /^[0-9]{5}$/.test(data.delivery_zip) ? data.delivery_zip : '';
+      const cbSource = typeof data.lead_source === 'string' && /^[a-z0-9-]{1,40}$/.test(data.lead_source) ? data.lead_source : '';
+      const cbPrice = typeof data.price_context === 'string' && /^[\x20-\x7E]{1,200}$/.test(data.price_context) ? data.price_context : '';
       return await sendSellerEmail(resend, {
         from: 'Steel Box Direct <noreply@steelboxdirect.com>',
         to: sellerRecipients,
         ...sellerReplyTo,
-        subject: `CALLBACK REQUESTED - ${oneLine(data.name)} - ${oneLine(phone)}${data.size_preference ? ' - ' + oneLine(data.size_preference) : ''}`,
-        text: `${phone} Wants a phone call. Answers 9am-9pm ET daily was promised.\n\nName: ${data.name}\nEmail: ${data.email}${data.size_preference ? `\nSize: ${data.size_preference}` : ''}\n\n${attributionBlock(attributionFields(data))}\n\nNOT in the seller dashboard (callback leads are email-only by design).\nLead ID: ${leadId}\n`,
+        subject: `CALLBACK REQUESTED - ${oneLine(data.name)} - ${oneLine(phone)}${data.size_preference ? ' - ' + oneLine(data.size_preference) : ''}${cbZip ? ' - ZIP ' + cbZip : ''}`,
+        text: `${phone} Wants a phone call. Answers 9am-9pm ET daily was promised.\n\nName: ${data.name}\nEmail: ${data.email}${data.size_preference ? `\nSize: ${data.size_preference}` : ''}${cbZip ? `\nZIP: ${cbZip}` : ''}${cbSource ? `\nForm: ${cbSource}` : ''}${cbPrice ? `\nPrice shown: ${cbPrice}` : ''}\n\n${attributionBlock(attributionFields(data))}\n\nNOT in the seller dashboard (callback leads are email-only by design).\nLead ID: ${leadId}\n`,
       });
     }
 

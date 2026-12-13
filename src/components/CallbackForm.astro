@@ -9,6 +9,12 @@
 // only when the page knows a size; the API requires just name, email and phone for a callback, and
 // the seller email prints Size only when it is present.
 //
+// OPTIONAL ZIP AND SOURCE (2026-12-13, first used by /price/). zip (a 5 digit ZIP) and source (a
+// short slug such as "price-page") ride on the form as data attributes and are sent as delivery_zip
+// and lead_source only when given. priceContext (a one line summary of a price the page showed, built
+// from the feed by the page, never typed) is sent as price_context the same way. Every page that passes neither sends exactly the payload above,
+// byte for byte, so the 26 existing placements are unchanged.
+//
 // SEVERAL PER PAGE. Every id carries the `id` prop, and the script below binds each block through
 // its own root element, never document.getElementById, so two blocks cannot answer for each other.
 import { PHONE_PATTERN, PHONE_HINT } from '../lib/phone';
@@ -27,6 +33,12 @@ interface Props {
   quoteHref?: string;
   /** Door 2 button label. */
   quoteLabel?: string;
+  /** Optional delivery ZIP already known to the page (5 digits). Sent as delivery_zip. */
+  zip?: string;
+  /** Optional short slug naming the page or placement, e.g. "price-page". Sent as lead_source. */
+  source?: string;
+  /** Optional one line summary of a price the page just showed. Data for Doug, not rendered. */
+  priceContext?: string;
 }
 const {
   id = 'cb',
@@ -36,7 +48,14 @@ const {
   intro,
   quoteHref,
   quoteLabel = 'Build my full quote',
+  zip,
+  source,
+  priceContext,
 } = Astro.props;
+// Only a clean 5 digit ZIP and a short lowercase slug are ever put on the form.
+const dataZip = zip && /^[0-9]{5}$/.test(zip) ? zip : undefined;
+const dataSource = source && /^[a-z0-9-]{1,40}$/.test(source) ? source : undefined;
+const dataPrice = priceContext && /^[\x20-\x7E]{1,200}$/.test(priceContext) ? priceContext : undefined;
 const title = heading ?? (sizeLabel ? `Get Your ${sizeLabel} Price` : 'Get Your Price');
 const quoteLink = quoteHref ?? (sizePreference ? '/quote/?size=' + sizePreference : '/quote/');
 const ids = {
@@ -55,7 +74,7 @@ const ids = {
   <div class="doors">
     <div class="door door-call">
       <h3 class="door-title">Skip the forms. Talk to Doug.</h3>
-      <form id={ids.form} class="cb-form" data-cb-form data-size={sizePreference || undefined}>
+      <form id={ids.form} class="cb-form" data-cb-form data-size={sizePreference || undefined} data-zip={dataZip} data-source={dataSource} data-price={dataPrice}>
         <label class="cb-field">
           <span>Name</span>
           <input type="text" name="cb_name" autocomplete="name" required />
@@ -124,6 +143,10 @@ const ids = {
         phone: fd.get('cb_phone'),
         email: fd.get('cb_email'),
         size_preference: form.dataset.size || undefined,
+        // Only on pages that pass the zip / source props (see header); absent everywhere else.
+        delivery_zip: form.dataset.zip || undefined,
+        lead_source: form.dataset.source || undefined,
+        price_context: form.dataset.price || undefined,
         // Trap field: empty for people. The API strips it and never stores it.
         hp_x7: fd.get('cb_hp_x7') || '',
       };
