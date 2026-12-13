@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CallbackForm from '../../components/CallbackForm.astro';
 import { cities } from '../../data/cities';
 import { publishingCentroids } from '../../data/geoCentroids';
 import { geoPricing, geoSkuKeys, type GeoSkuKey } from '../../data/geoPricing';
@@ -363,6 +364,16 @@ const faqs: Faq[] = [
     </section>
   )}
 
+  {/* THE CALLBACK, right under the metro table (extra clicks release, 2026-12-13). A reader who has
+      just found a figure for a ZIP that is not theirs can ask Doug to run their own without leaving
+      the page. Rendered whether or not the table is, so the page always has one; door 2 is /quote/.
+      No figure travels with it: the table has no single ZIP or size the reader picked. */}
+  <section class="cost-callback" id="talk-to-doug">
+    <div class="wrap">
+      <CallbackForm id="cost-cb" source="cost-page" quoteLabel="Get My Quote" />
+    </div>
+  </section>
+
   <!-- THE RENTAL CONTRAST MODULE. Deliberately carries no figure, no import, and no gate: every
        sentence in it is structural (a recurring payment against a one-time one), so it cannot go
        stale with the feed and needs nothing from pricing.ts. The one wording constraint comes from
@@ -552,6 +563,7 @@ const faqs: Faq[] = [
     /* The metro table. The scroll container is the point: a fifteen row, six column table cannot
        fit 390px, so it scrolls inside its own box instead of widening the page. role=region plus
        tabindex makes that box reachable from the keyboard, which an overflow div is not. */
+    .cost-callback { padding: 64px 0 72px; background: var(--cream); border-bottom: 2.5px solid var(--ink); }
     .cost-table-section {
       padding: 72px 0 64px;
       background: white;

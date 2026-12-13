@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import CallbackForm from '../../../components/CallbackForm.astro';
 import { Image } from 'astro:assets';
 import { responsiveImage } from '../../../lib/images/responsiveImages.mjs';
 import { pricing, monthlyOver5yr, asOfLabel } from '../../../data/pricing';
@@ -340,13 +341,20 @@ const faqs = [
   </section>
 
   <!-- 6. CTA -->
+  {/* Closing ask (extra clicks release, 2026-12-13): the shared CallbackForm replaces the
+      /quote/ button, keeping the same heading and copy. Door 2 is /quote/ ("Get My Quote"); the
+      /price/ and browse links stay below it. */}
   <section class="guide-product-cta" style="padding: 64px 0; background: var(--ink); color: var(--cream);">
-    <div class="wrap" style="display: flex; flex-direction: column; align-items: flex-start; gap: 24px; max-width: 680px;">
-      <p class="m" style="color: var(--yellow); margin: 0;">Ready when you are</p>
-      <h2 style="font-family: var(--narrow); font-size: clamp(28px, 4vw, 44px); font-weight: 700; text-transform: uppercase; margin: 0; line-height: 1.05;">Get a quote for your property.</h2>
-      <p style="font-size: 17px; opacity: .75; margin: 0; line-height: 1.5;">Tell us your delivery zip, the size you're considering, and where it's going on the lot. We'll confirm the approach and get you an all-in delivered number within 4 business hours. Permit and zoning confirmation is up to you and your local authority.</p>
-      <div style="display: flex; gap: 16px; flex-wrap: wrap;">
-        <a href="/quote/" class="btn" style="background: var(--yellow); color: var(--ink); border-color: var(--yellow);">Get My Quote →</a>
+    <div class="wrap">
+      <p class="m" style="color: var(--yellow); margin: 0 0 16px;">Ready when you are</p>
+      <CallbackForm
+        id="for-cb"
+        heading="Get a quote for your property."
+        intro="Tell us your delivery zip, the size you're considering, and where it's going on the lot. We'll confirm the approach and get you an all-in delivered number within 4 business hours. Permit and zoning confirmation is up to you and your local authority."
+        quoteLabel="Get My Quote"
+        source="for-homeowners"
+      />
+      <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 32px;">
         <a href="/price/" class="btn-ghost" style="color: var(--cream);">Check your price by ZIP</a>
         <a href="/shipping-containers-for-sale/" class="btn-ghost" style="color: var(--cream);">Browse containers first</a>
       </div>

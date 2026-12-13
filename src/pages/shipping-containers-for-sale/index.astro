@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ZipPriceBox from '../../components/ZipPriceBox.astro';
+import CallbackForm from '../../components/CallbackForm.astro';
 import { containers, SPEC_WEIGHT_NOTE } from '../../data/containers';
 import { CONDITION } from '../../data/condition';
 import { winterNoticeSuffix } from '../../data/seasonalNotices';
@@ -222,13 +223,17 @@ const faqs: { q: string; a: string; html?: string }[] = [
   </section>
 
   <!-- CTA -->
+  {/* Closing ask (extra clicks release, 2026-12-13): the shared CallbackForm replaces the lone
+      /quote/ button, same heading and copy; door 2 is the /quote/ link with the old label. */}
   <section class="cta-section">
     <div class="wrap">
-      <div class="cta-box">
-        <h2>Ready to get a quote?</h2>
-        <p>Tell us your size, zip code, and intended use, and we'll get back to you within 4 business hours.</p>
-        <a href="/quote/" class="btn">Get My Quote <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
-      </div>
+      <CallbackForm
+        id="hub-cb"
+        heading="Ready to get a quote?"
+        intro="Tell us your size, zip code, and intended use, and we'll get back to you within 4 business hours."
+        quoteLabel="Get My Quote"
+        source="forsale-hub"
+      />
     </div>
   </section>
 

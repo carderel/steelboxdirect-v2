@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import CallbackForm from '../../../components/CallbackForm.astro';
 import { Image } from 'astro:assets';
 import { responsiveImage } from '../../../lib/images/responsiveImages.mjs';
 import imgHero from '../../../assets/photos/farmers/farm-yard-shipping-container-storage-overview.jpg';
@@ -335,13 +336,20 @@ const faqs = [
   </section>
 
   <!-- 6. CTA -->
+  {/* Closing ask (extra clicks release, 2026-12-13): the shared CallbackForm replaces the
+      /quote/ button, keeping the same heading and copy. Door 2 is /quote/ ("Get My Quote"); the
+      /price/ and browse links stay below it. */}
   <section class="guide-product-cta" style="padding: 64px 0; background: var(--ink); color: var(--cream);">
-    <div class="wrap" style="display: flex; flex-direction: column; align-items: flex-start; gap: 24px; max-width: 680px;">
-      <p class="m" style="color: var(--yellow); margin: 0;">Ready when you are</p>
-      <h2 style="font-family: var(--narrow); font-size: clamp(28px, 4vw, 44px); font-weight: 700; text-transform: uppercase; margin: 0; line-height: 1.05;">Get a quote for your farm operation.</h2>
-      <p style="font-size: 17px; opacity: .75; margin: 0; line-height: 1.5;">Tell us your largest piece of equipment, the condition you need, and the zip you're delivering to. Describe the field access while you're at it and we'll flag anything before scheduling. We respond within 4 business hours.</p>
-      <div style="display: flex; gap: 16px; flex-wrap: wrap;">
-        <a href="/quote/" class="btn" style="background: var(--yellow); color: var(--ink); border-color: var(--yellow);">Get My Quote →</a>
+    <div class="wrap">
+      <p class="m" style="color: var(--yellow); margin: 0 0 16px;">Ready when you are</p>
+      <CallbackForm
+        id="for-cb"
+        heading="Get a quote for your farm operation."
+        intro="Tell us your largest piece of equipment, the condition you need, and the zip you're delivering to. Describe the field access while you're at it and we'll flag anything before scheduling. We respond within 4 business hours."
+        quoteLabel="Get My Quote"
+        source="for-farmers"
+      />
+      <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 32px;">
         <a href="/price/" class="btn-ghost" style="color: var(--cream);">Check your price by ZIP</a>
         <a href="/shipping-containers-for-sale/" class="btn-ghost" style="color: var(--cream);">Browse containers first</a>
       </div>

@@ -90,6 +90,12 @@ describe('pages that render CallbackForm give each block its own id', () => {
     'src/pages/locations/[state]/[citySlug].astro',
     // Extra clicks release (2026-12-13).
     'src/components/home/CtaSection.astro',
+    'src/pages/for/homeowners/index.astro',
+    'src/pages/for/contractors/index.astro',
+    'src/pages/for/farmers/index.astro',
+    'src/pages/for/businesses/index.astro',
+    'src/pages/shipping-containers-for-sale/index.astro',
+    'src/pages/cost/index.astro',
   ];
   for (const rel of pages) {
     it(rel, () => {
@@ -108,6 +114,12 @@ describe('new placements pass a distinct lead source', () => {
   const placements: Record<string, string> = {
     'src/components/home/CtaSection.astro': 'home-cta',
     'src/pages/locations/[state]/[citySlug].astro': 'city-callout',
+    'src/pages/for/homeowners/index.astro': 'for-homeowners',
+    'src/pages/for/contractors/index.astro': 'for-contractors',
+    'src/pages/for/farmers/index.astro': 'for-farmers',
+    'src/pages/for/businesses/index.astro': 'for-businesses',
+    'src/pages/shipping-containers-for-sale/index.astro': 'forsale-hub',
+    'src/pages/cost/index.astro': 'cost-page',
   };
   it('uses each slug once', () => {
     const slugs = Object.values(placements);
