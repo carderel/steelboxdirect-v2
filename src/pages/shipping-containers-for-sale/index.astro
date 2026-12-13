@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ZipPriceBox from '../../components/ZipPriceBox.astro';
 import CallbackForm from '../../components/CallbackForm.astro';
+import { hubSeo } from '../../lib/seo/priceTitles';
 import { containers, SPEC_WEIGHT_NOTE } from '../../data/containers';
 import { CONDITION } from '../../data/condition';
 import { winterNoticeSuffix } from '../../data/seasonalNotices';
@@ -59,11 +60,20 @@ const faqs: { q: string; a: string; html?: string }[] = [
     a: "No. We sell dry Wind & Water Tight (used) containers for storage and on-site use; we don't carry refrigerated (reefer) units. Our containers seal out rain, wind, snow, and pests, but they aren't insulated or temperature-controlled.",
   },
 ];
+// Title and meta with the lowest average starting price (owner approved 2026-12-13). The JSON-LD
+// keeps the original priceless pair, baseSeo. See src/lib/seo/priceTitles.ts.
+const baseSeo = {
+  title: 'Used Shipping & Storage Containers for Sale',
+  description: `Buy a 20ft, 40ft, or High Cube container delivered within 250 miles of Cincinnati. ${CONDITION.label} steel. No broker markup. Quote in 4 business hours.`,
+};
+const seo = hubSeo(baseSeo);
 ---
 
 <BaseLayout
-  title="Used Shipping & Storage Containers for Sale"
-  description={`Buy a 20ft, 40ft, or High Cube container delivered within 250 miles of Cincinnati. ${CONDITION.label} steel. No broker markup. Quote in 4 business hours.`}
+  title={seo.title}
+  description={seo.description}
+  schemaTitle={baseSeo.title}
+  schemaDescription={baseSeo.description}
   pageType="product"
   schema={{ kind: 'productHub', faqs: faqs.map((f) => ({ q: f.q, a: f.a })) }}
 >

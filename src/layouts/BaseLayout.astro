@@ -38,6 +38,12 @@ interface Props {
   // class, and changing a post's pageType to get og:type would move those too.
   ogType?: 'website' | 'article';
   schema?: PageSchemaInput;
+  // What the JSON-LD names the page, when it must differ from <title> / the meta description.
+  // Added 2026-12-13 for the priced titles (src/lib/seo/priceTitles.ts): those pages pass their
+  // original priceless text here so no structured data node gains a price. Default: title and
+  // description, so every other page is unchanged.
+  schemaTitle?: string;
+  schemaDescription?: string;
 }
 
 const {
@@ -54,6 +60,8 @@ const {
   ogImage,
   ogType = 'website',
   schema = { kind: 'excluded' } as PageSchemaInput,
+  schemaTitle,
+  schemaDescription,
 } = Astro.props;
 const resolvedOgImage = ogImage ?? 'https://steelboxdirect.com/og-image.png';
 
@@ -63,8 +71,8 @@ const showFloatingSidebar = floatingSidebar ?? !noSidebarPageTypes.includes(page
 const built = buildPageSchema({
   page: schema,
   url: `https://steelboxdirect.com${Astro.url.pathname}`,
-  title,
-  description,
+  title: schemaTitle ?? title,
+  description: schemaDescription ?? description,
   breadcrumbs,
   datePublished,
   dateModified,

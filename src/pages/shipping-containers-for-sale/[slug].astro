@@ -12,6 +12,7 @@ import { containers, SPEC_WEIGHT_NOTE } from '../../data/containers';
 import type { Container } from '../../data/containers';
 import { CONDITION } from '../../data/condition';
 import { priceBySlug, formatPrice, asOfLabel, nationalPriceLabel, hcBelowStandard } from '../../data/pricing';
+import { productSeo } from '../../lib/seo/priceTitles';
 
 /** The 20ft vs 40ft comparison post, linked once from each product page's compare band. */
 const VS_POST = '/blog/20ft-vs-40ft-shipping-container/';
@@ -58,6 +59,9 @@ interface Props { container: Container }
 const { container: c } = Astro.props;
 const others = containers.filter((x) => x.slug !== c.slug);
 const price = priceBySlug[c.slug];
+// Title and meta with the average starting price (owner approved 2026-12-13); the JSON-LD keeps the
+// original priceless c.seo pair. See src/lib/seo/priceTitles.ts.
+const seo = productSeo(c.slug, c.seo);
 // Clearance plate hidden pending the owner-approved illustration; flip to re-enable.
 // The plate itself is still rejected (v1 and v2, 2026-08-26), so this gate stays false and the
 // clearance FIGURES ship as text in section 03 instead, derived from DELIVERY_ACCESS below.
@@ -302,7 +306,7 @@ const plateTitle = `Delivery clearance for the ${c.shortName}: the rig and the r
 const plateAria = `Side profile of a tilt bed delivery truck carrying a ${c.shortName} container toward a garage: a 65 foot truck and tilt bed combination, a ${lengthFt} foot container riding on the deck, 14 feet of overhead clearance under wires and branches, 100 or more feet of straight approach, a 12 foot wide path, and ground that holds a 30,000 pound truck`;
 ---
 
-<BaseLayout title={c.seo.title} description={c.seo.description} pageType="product"
+<BaseLayout title={seo.title} description={seo.description} schemaTitle={c.seo.title} schemaDescription={c.seo.description} pageType="product"
   breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Shipping Containers for Sale', path: '/shipping-containers-for-sale/' }, { name: c.name }]}
   schema={{ kind: 'product', container: c, price,
     specs: [
