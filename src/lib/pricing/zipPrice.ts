@@ -6,9 +6,14 @@
 // WHAT IS SHARED AND WHAT IS NOT. The arithmetic, the field that is summed, the bounds and the grade
 // filter are imported from src/lib/pricing/feedRow.mjs, the same module the daily harvest uses, so
 // this page and the city pages cannot disagree about how a delivered figure is built. What is added
-// here is only what a single live request needs: a ZIP shape check, a service area prefix check, a
-// guess from the visitor location, a validator that fails closed per request, an allowlist that keeps
-// every feed identifier out of the result, a 4 second timeout, and a 12 hour cache.
+// here is only what a single live request needs: a ZIP shape check, a guess from the visitor
+// location, a validator that fails closed per request, an allowlist that keeps every feed identifier
+// out of the result, a 4 second timeout, and a 12 hour cache.
+//
+// ANY US ZIP. Owner decision 2026-12-13: a typed ZIP is no longer checked against the four state
+// prefix ranges before the feed is called. The supplier ships from every yard, so any valid 5 digit
+// ZIP goes to the feed, and the feed itself says whether it can serve that ZIP (the not-serviceable
+// result below). The prefix ranges remain only for the location guess and the city page callout.
 //
 // FAIL CLOSED. Any failed check on a size the feed says is available throws the whole result away.
 // A page never shows a partial or unvalidated price. A size the feed reports as unavailable is left
@@ -63,8 +68,8 @@ export const SIZE_OPTIONS: { value: string; label: string }[] = [
   { value: '40hc', label: '40ft high cube' },
 ];
 
-/** The coverage line under every ZIP price form, the sentence /price/ already published. */
-export const ZIP_COVERAGE_NOTE = 'Instant prices cover ZIP codes in Ohio, Indiana, Kentucky and West Virginia.';
+/** The coverage line under every ZIP price form. Owner wording 2026-12-13. */
+export const ZIP_COVERAGE_NOTE = 'Get an instant price on shipping containers for any US ZIP.';
 
 /** Display wording per size, the same words the city page price lines use. */
 export const SIZE_LABEL: Record<ZipSku, string> = {
@@ -112,8 +117,23 @@ export function normalizeZip(raw: unknown): string | null {
 }
 
 /**
- * The instant price service area by the first three digits of the ZIP, inclusive. Ohio 430 to 459,
- * Indiana 460 to 479, Kentucky 400 to 427, West Virginia 247 to 268.
+ * What an explicit zip query parameter leads to on /price/. A bad shape is the invalid view with no
+ * upstream call. Any valid 5 digit ZIP, in any state, goes to the feed lookup: there is no prefix
+ * gate here (owner decision 2026-12-13), and the feed decides whether it can serve the ZIP.
+ */
+export function zipParamTarget(raw: unknown): { kind: 'invalid' } | { kind: 'lookup'; zip: string } {
+  const zip = normalizeZip(raw);
+  return zip ? { kind: 'lookup', zip } : { kind: 'invalid' };
+}
+
+/**
+ * The home region by the first three digits of the ZIP, inclusive. Ohio 430 to 459, Indiana 460 to
+ * 479, Kentucky 400 to 427, West Virginia 247 to 268.
+ *
+ * NOT a gate on the price lookup any more (owner decision 2026-12-13): a typed ZIP anywhere in the US
+ * goes to the feed. Still used by guessZipFromCf below, so a bare /price/ visit only auto prices a
+ * home region location and crawlers in far data centers get the plain page, and by the city page
+ * template to decide whether its price callout offers the /price/ link.
  */
 export const SERVICE_PREFIXES: ReadonlyArray<{ state: string; lo: number; hi: number }> = [
   { state: 'Ohio', lo: 430, hi: 459 },
@@ -122,7 +142,7 @@ export const SERVICE_PREFIXES: ReadonlyArray<{ state: string; lo: number; hi: nu
   { state: 'West Virginia', lo: 247, hi: 268 },
 ];
 
-/** The state whose prefix range covers this ZIP, or null when it is outside the service area. */
+/** The state whose prefix range covers this ZIP, or null when it is outside the home region. */
 export function serviceState(zip: string): string | null {
   if (!/^[0-9]{5}$/.test(zip)) return null;
   const prefix = Number(zip.slice(0, 3));

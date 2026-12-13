@@ -6,10 +6,12 @@
 // and no lazy loading: the form is a plain GET to this same URL.
 //
 // THREE WAYS IN, and what each one renders.
-//   1. ?zip= present. The explicit ZIP always wins. Bad shape or outside the service area renders a
-//      plain message and the quote link, with no upstream call at all. Inside the area, one cached
-//      or live lookup through src/lib/pricing/zipPrice.ts.
-//   2. No zip param, and the request location gives a US 5 digit postal code inside the area. That
+//   1. ?zip= present. The explicit ZIP always wins. A bad shape renders a plain message and the quote
+//      link, with no upstream call at all. Any valid 5 digit ZIP, anywhere in the US (owner decision
+//      2026-12-13), gets one cached or live lookup through src/lib/pricing/zipPrice.ts. Whether the
+//      ZIP can be served is the feed's answer (not-serviceable view), not a prefix list here.
+//   2. No zip param, and the request location gives a US 5 digit postal code inside the home region
+//      (guessZipFromCf still checks the four state prefixes, so crawlers get the plain page). That
 //      ZIP is priced and labelled as our best guess, with the form right above it. The guessed value
 //      is never logged or stored; only the per ZIP feed result is cached, exactly as for case 1.
 //   3. Anything else, including every crawler arriving from a data center outside the area and the
@@ -46,9 +48,8 @@ import {
   dateLabel,
   guessZipFromCf,
   lookupZipPrice,
-  normalizeZip,
   resultHeading,
-  serviceState,
+  zipParamTarget,
   type LookupOutcome,
   type ZipSku,
 } from '../../lib/pricing/zipPrice';
@@ -65,21 +66,19 @@ const selectedSku: ZipSku | null = SIZE_PARAM[rawSize] ?? null;
 // The adapter puts the Cloudflare runtime on locals. In dev it may be a proxy, or absent.
 const runtime = (Astro.locals as { runtime?: { cf?: unknown; caches?: unknown; ctx?: { waitUntil?: (p: Promise<unknown>) => void } } }).runtime;
 
-type View = 'intro' | 'invalid' | 'out-of-area' | 'result' | 'not-serviceable' | 'error';
+type View = 'intro' | 'invalid' | 'result' | 'not-serviceable' | 'error';
 let view: View = 'intro';
 let zip = '';
 let guessed = false;
 let outcome: LookupOutcome | null = null;
 
 if (rawZip !== null) {
-  const normal = normalizeZip(rawZip);
-  if (!normal) {
+  // No prefix gate: any valid US ZIP goes to the feed (owner decision 2026-12-13).
+  const target = zipParamTarget(rawZip);
+  if (target.kind === 'invalid') {
     view = 'invalid';
-  } else if (!serviceState(normal)) {
-    view = 'out-of-area';
-    zip = normal;
   } else {
-    zip = normal;
+    zip = target.zip;
   }
 } else {
   const guess = guessZipFromCf(runtime?.cf);
@@ -125,7 +124,7 @@ if (rawZip !== null) {
   if (view === 'result' || view === 'not-serviceable') {
     const left = outcome && outcome.status !== 'error' ? outcome.maxAgeSeconds : 0;
     cacheControl = left > 0 ? `public, max-age=${left}` : 'no-store';
-  } else if (view === 'invalid' || view === 'out-of-area') {
+  } else if (view === 'invalid') {
     cacheControl = 'public, max-age=3600';
   } else {
     cacheControl = 'no-store';
@@ -143,7 +142,7 @@ const quoteHref = quoteHrefFromPrice({ zip: zip || null, priceSize: rawSize });
 
 <BaseLayout
   title="Instant Shipping Container Price by ZIP | Steel Box Direct"
-  description="Enter your ZIP to see the delivered price for a used 20ft, 40ft standard or 40ft high cube container in Ohio, Indiana, Kentucky or West Virginia."
+  description="Enter any US ZIP to see the delivered price for a used 20ft, 40ft standard or 40ft high cube container. No instant price for your ZIP? Request a quote."
   pageType="tool"
   breadcrumbs={crumbs}
   schema={{ kind: 'excluded' }}
@@ -283,12 +282,11 @@ const quoteHref = quoteHrefFromPrice({ zip: zip || null, priceSize: rawSize });
     </section>
   )}
 
-  {(view === 'invalid' || view === 'out-of-area' || view === 'not-serviceable' || view === 'error') && (
+  {(view === 'invalid' || view === 'not-serviceable' || view === 'error') && (
     <section class="zp-result zp-msg" aria-live="polite">
       <div class="wrap">
         <p class="zp_msg_text">
           {view === 'invalid' && <>That does not look like a 5 digit ZIP code. Check it and try again.</>}
-          {view === 'out-of-area' && <>We do not show instant prices for {zip}. Instant prices cover Ohio, Indiana, Kentucky and West Virginia. For any other ZIP, request a quote and we will price it for you.</>}
           {view === 'not-serviceable' && <>We cannot show an instant price for delivery to {zip}. Request a quote and we will price it for you.</>}
           {view === 'error' && <>We could not get a price for {zip} right now. Request a quote or call and we will price it for you.</>}
         </p>
@@ -313,7 +311,7 @@ const quoteHref = quoteHrefFromPrice({ zip: zip || null, priceSize: rawSize });
         40ft standard, and 40ft high cube. A site that needs a crane adds that labor on top.
       </p>
       <p>
-        Instant prices cover ZIP codes in Ohio, Indiana, Kentucky and West Virginia. For any other ZIP,
+        Enter any US ZIP for an instant price. If no instant price shows for your ZIP or size,
         request a quote and we will price it for you. The confirmed quote comes from Doug, who handles
         every quote personally, and most quote requests are answered within 4 business hours.
       </p>

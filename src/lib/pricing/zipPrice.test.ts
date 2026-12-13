@@ -24,6 +24,8 @@ import {
   serviceState,
   toPriceLine,
   validateZipPayload,
+  zipParamTarget,
+  ZIP_COVERAGE_NOTE,
   type CacheLike,
 } from './zipPrice';
 import { geoPricing } from '../../data/geoPricing';
@@ -91,6 +93,51 @@ describe('zipPrice: ZIP checks', () => {
     for (const z of ['42999', '48000', '39999', '42800', '24699', '26900', '90210', '10001', '00000']) {
       expect(serviceState(z), z).toBeNull();
     }
+  });
+});
+
+describe('zipPrice: any valid US ZIP reaches the feed (owner decision 2026-12-13)', () => {
+  const NOW = new Date('2026-12-13T15:00:00Z');
+
+  it('sends a ZIP outside the four home states to the lookup, not to a refusal', () => {
+    for (const z of ['77002', '99501', '10001', '90210', '45202']) {
+      expect(zipParamTarget(z), z).toEqual({ kind: 'lookup', zip: z });
+    }
+    expect(zipParamTarget(' 77002 ')).toEqual({ kind: 'lookup', zip: '77002' });
+  });
+
+  it('still rejects an invalid ZIP with no lookup', () => {
+    for (const bad of ['abc', '7700', '770021', '77002-1234', '', null, undefined, 77002]) {
+      expect(zipParamTarget(bad as unknown), String(bad)).toEqual({ kind: 'invalid' });
+    }
+  });
+
+  it('calls the feed for 77002 (Houston) and prices it when the feed answers', async () => {
+    const fetchImpl = vi.fn(async (_input: string, _init?: RequestInit) => jsonResponse(payload('77002')));
+    const out = await lookupZipPrice('77002', { cache: null, fetchImpl, now: () => NOW });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(String(fetchImpl.mock.calls[0][0])).toMatch(/\?zip=77002$/);
+    expect(out.status).toBe('ok');
+    if (out.status === 'ok') expect(out.result.zip).toBe('77002');
+  });
+
+  it('keeps the feed not serviceable answer for a far ZIP', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ zip: '99501', serviceable: false }));
+    const out = await lookupZipPrice('99501', { cache: null, fetchImpl, now: () => NOW });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(out.status).toBe('not-serviceable');
+  });
+
+  it('/price/ has no state prefix gate and no four state copy left', () => {
+    const src = readFileSync(join(REPO_ROOT, 'src/pages/price/index.astro'), 'utf8');
+    expect(src).not.toMatch(/serviceState\(/);
+    expect(src).not.toMatch(/out-of-area/);
+    expect(src).not.toMatch(/Ohio, Indiana, Kentucky/);
+    expect(src).toMatch(/zipParamTarget\(rawZip\)/);
+  });
+
+  it('uses the owner coverage line word for word', () => {
+    expect(ZIP_COVERAGE_NOTE).toBe('Get an instant price on shipping containers for any US ZIP.');
   });
 });
 
