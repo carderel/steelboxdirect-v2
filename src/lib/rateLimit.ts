@@ -6,7 +6,7 @@
 // Extracted from /api/submit-quote (F3, 2026-12-11) so /price/ can reuse it (2026-12-13). Limits are
 // unchanged for submit-quote: a request over the limit is rejected and NOT recorded, every other
 // request is recorded, and the key map is capped by dropping the least recently seen key. A rejected
-// request still counts as seen (2026-12-13 review): its key moves to the recently seen end, so a busy
+// request still counts as seen (code review fix, 2026-12-13): its key moves to the recently seen end, so a busy
 // key that keeps hitting the limit is not the first one evicted when the map is full, which would
 // hand it a fresh window.
 //
