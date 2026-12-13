@@ -26,6 +26,10 @@
 // CACHING. The bare URL varies per visitor now (case 2), so it is private, no-store. An explicit
 // ZIP result is public for whatever is left of its 12 hour cache life. Transient errors are no-store.
 //
+// RATE LIMIT. A valid ?zip= request counts against a per IP limit (CF-Connecting-IP, 30 per 10
+// minutes, src/lib/pricing/priceRateLimit.ts). Over it: no feed call, status 429, Retry-After,
+// no-store, a friendly message and the way to reach Doug.
+//
 // SCHEMA. The minimal WebPage graph (the excluded kind). No Offer and no Product node: a live per ZIP
 // figure is not a published offer.
 //
@@ -54,6 +58,7 @@ import {
   type ZipSku,
 } from '../../lib/pricing/zipPrice';
 import { quoteHrefFromPrice } from '../../lib/quote-handoff';
+import { PRICE_RATE_LIMIT_MESSAGE, priceLookupGate } from '../../lib/pricing/priceRateLimit';
 
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'Instant price' }];
 
@@ -66,7 +71,7 @@ const selectedSku: ZipSku | null = SIZE_PARAM[rawSize] ?? null;
 // The adapter puts the Cloudflare runtime on locals. In dev it may be a proxy, or absent.
 const runtime = (Astro.locals as { runtime?: { cf?: unknown; caches?: unknown; ctx?: { waitUntil?: (p: Promise<unknown>) => void } } }).runtime;
 
-type View = 'intro' | 'invalid' | 'result' | 'not-serviceable' | 'error';
+type View = 'intro' | 'invalid' | 'result' | 'not-serviceable' | 'error' | 'rate-limited';
 let view: View = 'intro';
 let zip = '';
 let guessed = false;
@@ -79,6 +84,14 @@ if (rawZip !== null) {
     view = 'invalid';
   } else {
     zip = target.zip;
+    // Per IP limit on lookups that would call the feed (src/lib/pricing/priceRateLimit.ts). Over it,
+    // the feed is not called at all and the page answers 429 with the callback form.
+    const gate = priceLookupGate(Astro.request.headers);
+    if (gate.limited) {
+      view = 'rate-limited';
+      Astro.response.status = 429;
+      Astro.response.headers.set('Retry-After', String(gate.retryAfterSeconds));
+    }
   }
 } else {
   const guess = guessZipFromCf(runtime?.cf);
@@ -118,9 +131,11 @@ const withheldLabels =
     ? outcome.withheld.filter((s) => !selectedSku || s === selectedSku).map((s) => SIZE_LABEL[s])
     : [];
 
-// Cache-Control, per the rules in the header.
+// Cache-Control, per the rules in the header. A rate limited answer is never cached.
 let cacheControl = 'private, no-store';
-if (rawZip !== null) {
+if (view === 'rate-limited') {
+  cacheControl = 'no-store';
+} else if (rawZip !== null) {
   if (view === 'result' || view === 'not-serviceable') {
     const left = outcome && outcome.status !== 'error' ? outcome.maxAgeSeconds : 0;
     cacheControl = left > 0 ? `public, max-age=${left}` : 'no-store';
@@ -282,13 +297,14 @@ const quoteHref = quoteHrefFromPrice({ zip: zip || null, priceSize: rawSize });
     </section>
   )}
 
-  {(view === 'invalid' || view === 'not-serviceable' || view === 'error') && (
+  {(view === 'invalid' || view === 'not-serviceable' || view === 'error' || view === 'rate-limited') && (
     <section class="zp-result zp-msg" aria-live="polite">
       <div class="wrap">
         <p class="zp_msg_text">
           {view === 'invalid' && <>That does not look like a 5 digit ZIP code. Check it and try again.</>}
           {view === 'not-serviceable' && <>We cannot show an instant price for delivery to {zip}. Request a quote and we will price it for you.</>}
           {view === 'error' && <>We could not get a price for {zip} right now. Request a quote or call and we will price it for you.</>}
+          {view === 'rate-limited' && <>{PRICE_RATE_LIMIT_MESSAGE}</>}
         </p>
         <div class="zp_result_cta">
           <a class="btn" href={quoteHref}>Request a quote</a>

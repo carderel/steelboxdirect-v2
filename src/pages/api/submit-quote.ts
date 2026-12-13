@@ -12,6 +12,7 @@ import {
 } from '../../lib/quote-quantity';
 import { normalizeUsPhone, formatUsPhone, PHONE_ERROR_MESSAGE } from '../../lib/phone';
 import { PHONE_DISPLAY } from '../../data/contact';
+import { createRateLimiter } from '../../lib/rateLimit';
 
 // Service area config
 const CINCINNATI_LAT = 39.1031;
@@ -713,30 +714,17 @@ async function sendSellerNotification(
 // CF-Connecting-IP (local dev, tests) there is no key and no limit.
 export const RATE_LIMIT_MAX = 6;
 export const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX_KEYS = 5000;
 export const RATE_LIMIT_MESSAGE = `Too many requests from this connection. Please call ${PHONE_DISPLAY} or try again in a few minutes.`;
-const recentRequests = new Map<string, number[]>();
+// The limiter itself lives in src/lib/rateLimit.ts (shared with /price/, 2026-12-13); same behavior.
+const limiter = createRateLimiter({ max: RATE_LIMIT_MAX, windowMs: RATE_LIMIT_WINDOW_MS, maxKeys: 5000 });
 
 /** Records this request and says whether it is over the limit. Rejected requests are not recorded. */
 function overRateLimit(ip: string, now = Date.now()): boolean {
-  const hits = (recentRequests.get(ip) ?? []).filter((t) => t > now - RATE_LIMIT_WINDOW_MS);
-  if (hits.length >= RATE_LIMIT_MAX) {
-    recentRequests.set(ip, hits);
-    return true;
-  }
-  hits.push(now);
-  // Re-insert so Map order is least recently seen first, then cap memory by dropping the oldest.
-  recentRequests.delete(ip);
-  recentRequests.set(ip, hits);
-  if (recentRequests.size > RATE_LIMIT_MAX_KEYS) {
-    const oldest = recentRequests.keys().next().value;
-    if (oldest !== undefined) recentRequests.delete(oldest);
-  }
-  return false;
+  return limiter.over(ip, now);
 }
 
 export function resetRateLimitForTests(): void {
-  recentRequests.clear();
+  limiter.reset();
 }
 
 // Honeypot: a hidden field ("hp_x7"; CallbackForm's input is cb_hp_x7 and its script sends it as
