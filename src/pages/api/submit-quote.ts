@@ -239,6 +239,7 @@ export function isBulkLead(data: Pick<QuoteFormData, 'quantity' | 'buyer_notes'>
  * Only an absent or blank value is filled: anything the buyer sent is kept as sent. The buyer's
  * body is preserved untouched in raw_fields.submission, and the names of the defaulted fields go
  * to raw_fields.computed.defaulted_fields, so the record says which values were not chosen.
+ * The seller email marks each defaulted field as not answered (answeredLabel below).
  */
 export const QUOTE_DEFAULTS = {
   condition_preference: 'wind_water_tight',
@@ -257,6 +258,16 @@ export function applyQuoteDefaults(data: QuoteFormData): { data: QuoteFormData; 
     }
   }
   return { data: out, defaulted };
+}
+
+/**
+ * How the seller email shows a field that may have been defaulted. The email is the only record Doug
+ * reads, so a value the buyer skipped must not look like a choice: Condition reads
+ * "wind_water_tight (not answered)" (the value stored, flagged), Access and Use read "Not answered".
+ */
+export function answeredLabel(field: keyof typeof QUOTE_DEFAULTS, value: string, defaulted: readonly string[]): string {
+  if (!defaulted.includes(field)) return value;
+  return field === 'condition_preference' ? `${value} (not answered)` : 'Not answered';
 }
 
 export function calculateLeadScore(data: QuoteFormData): number {
@@ -429,6 +440,7 @@ export function sellerEmailFields(
   score: number,
   distance: number | null,
   rtoBulkRequested: boolean,
+  defaulted: readonly string[] = [],
 ): Record<string, string> {
   const priority = getPriorityLabel(score, isBulkLead(data));
   const inServiceArea = distance === null || distance <= SERVICE_RADIUS_MILES;
@@ -443,13 +455,15 @@ export function sellerEmailFields(
     Size: sizeSummary(containerSizes(data)),
     // The "5 or more" free text, one line so the line-based email importer reads it.
     ...(bulkDetails ? { 'Bulk details': bulkDetails } : {}),
-    Condition: data.condition_preference,
-    Use: data.primary_use && data.primary_use.trim() ? data.primary_use : 'Not provided',
+    Condition: answeredLabel('condition_preference', data.condition_preference, defaulted),
+    Use: data.primary_use && data.primary_use.trim()
+      ? answeredLabel('primary_use', data.primary_use, defaulted)
+      : 'Not answered',
     Timeline: data.timeline,
     'Payment intent': getPaymentIntentLabel(data),
     Location: `${data.delivery_zip}${distance ? ` (${distance}mi from Cincinnati)` : ''}`,
     'Service Area': inServiceArea ? 'Yes' : 'OUTSIDE AREA - Review',
-    Access: data.site_access,
+    Access: answeredLabel('site_access', data.site_access, defaulted),
     Method: receiveMethodLabel(data),
     Notes: data.buyer_notes || 'None provided',
     // The buyer's journey, same keys in the same order as before it was factored out.
@@ -552,7 +566,7 @@ export function leadExtraColumns(
         // Fields the buyer left out that QUOTE_DEFAULTS filled (empty when none were).
         defaulted_fields: defaulted,
       },
-      email: sellerEmailFields(data, score, distance, rtoBulkRequested),
+      email: sellerEmailFields(data, score, distance, rtoBulkRequested, defaulted),
     }),
     import_source: null,
   };
@@ -689,7 +703,8 @@ async function sendSellerNotification(
   score: number,
   distance: number | null,
   dbSaved: boolean,
-  rtoBulkRequested = false
+  rtoBulkRequested = false,
+  defaulted: readonly string[] = [],
 ): Promise<boolean> {
   try {
     // Annotated because import.meta.env is typed any here, so without it the string flowing out of
@@ -731,7 +746,7 @@ async function sendSellerNotification(
       ? ''
       : '\n⚠️ DATABASE SAVE FAILED: this lead is NOT in the seller dashboard. Capture these details manually and follow up directly.\n';
     // One map feeds both this body and leads.raw_fields.email (sellerEmailFields above).
-    const f = sellerEmailFields(data, score, distance, rtoBulkRequested);
+    const f = sellerEmailFields(data, score, distance, rtoBulkRequested, defaulted);
     const rtoBanner = f.Banner ? `\n🔶 ${f.Banner}\n` : '';
 
     return await sendSellerEmail(resend, {
@@ -937,7 +952,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     // 2) Seller notification ALWAYS fires: the safety net if the DB is down.
-    const sellerNotified = await sendSellerNotification(resend, data, leadId, leadScore, distance, dbSaved, rtoBulkRequested);
+    const sellerNotified = await sendSellerNotification(resend, data, leadId, leadScore, distance, dbSaved, rtoBulkRequested, defaulted);
 
     // 3) Buyer confirmation (best effort); record its id only if we have a DB row to update.
     const emailId = await sendBuyerConfirmation(resend, data, buyerReplyTo(locals));

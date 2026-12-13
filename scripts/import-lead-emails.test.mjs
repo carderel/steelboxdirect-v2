@@ -217,3 +217,16 @@ test('2026-11-19 template: mixed sizes, new quantity labels and Bulk details map
   const five = mapToLead({ ...p, text: p.text.replace(/^Quantity: .*$/m, 'Quantity: 5 or more') }).row;
   assert.equal(five.quantity, '5_plus');
 });
+
+test('not answered fields from the shortened quote form (2026-12-13) map back without misfits', () => {
+  const p = load('01-current-rto.eml');
+  const text = p.text
+    .replace(/^Condition: .*$/m, 'Condition: wind_water_tight (not answered)')
+    .replace(/^Use: .*$/m, 'Use: Not answered')
+    .replace(/^Access: .*$/m, 'Access: Not answered');
+  const { row, misfits } = mapToLead({ ...p, text });
+  assert.deepEqual(misfits, []);
+  assert.equal(row.condition_preference, 'wind_water_tight');
+  assert.equal(row.primary_use, '');
+  assert.equal(row.site_access, 'not_sure');
+});

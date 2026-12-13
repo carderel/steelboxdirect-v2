@@ -250,10 +250,17 @@ const ENUMS = {
   },
   condition_preference: {
     allowed: ['wind_water_tight', 'not_sure', 'new', 'used_good', 'used_budget'],
-    labels: { 'Wind and Water Tight (used)': 'wind_water_tight', 'Not sure yet': 'not_sure' },
+    // "(not answered)": since 2026-12-13 the seller email flags a condition the server defaulted
+    // (QUOTE_DEFAULTS in src/pages/api/submit-quote.ts); the stored value is the one before it.
+    labels: {
+      'Wind and Water Tight (used)': 'wind_water_tight',
+      'Not sure yet': 'not_sure',
+      'wind_water_tight (not answered)': 'wind_water_tight',
+    },
     fallback: 'not_sure',
   },
-  site_access: { allowed: ['easy', 'challenging', 'not_sure'], labels: {}, fallback: 'not_sure' },
+  // "Not answered": a site access the buyer skipped, which the live API stores as not_sure.
+  site_access: { allowed: ['easy', 'challenging', 'not_sure'], labels: { 'Not answered': 'not_sure' }, fallback: 'not_sure' },
   timeline: {
     allowed: ['asap', '1_3_months', '3_6_months', 'researching'],
     labels: { 'As soon as possible': 'asap', '1 to 3 months': '1_3_months', '3 to 6 months': '3_6_months', 'Just researching': 'researching' },
@@ -380,7 +387,9 @@ export function mapToLead(parsed, { forwarded = false } = {}) {
     phone,
     size_preference: mapEnum('size_preference', firstSizeOf(fields.Size), misfits),
     condition_preference: mapEnum('condition_preference', fields.Condition, misfits),
-    primary_use: (fields.Use || '').trim(),
+    // "Not answered" (and the older "Not provided") is the email's word for a skipped use, which
+    // the live API stores blank.
+    primary_use: ['Not answered', 'Not provided'].includes((fields.Use || '').trim()) ? '' : (fields.Use || '').trim(),
     delivery_zip: zip,
     site_access: mapEnum('site_access', fields.Access, misfits),
     timeline: mapEnum('timeline', fields.Timeline, misfits),

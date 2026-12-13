@@ -103,10 +103,20 @@ describe('a quote without condition, use or access', () => {
   it('still shows Condition, Use and Access in the seller email', async () => {
     await submit(short);
     const text: string = sellerMail().text;
-    expect(text).toContain('Condition: wind_water_tight');
-    expect(text).toContain('Use: Not provided');
-    expect(text).toContain('Access: not_sure');
+    // Review fix 2026-12-13: a defaulted field must not read as the buyer's choice.
+    expect(text).toContain('Condition: wind_water_tight (not answered)');
+    expect(text).toContain('Use: Not answered');
+    expect(text).toContain('Access: Not answered');
   });
+
+  it('mirrors the not answered labels into raw_fields.email', async () => {
+    await submit(short);
+    const email = firstRow().raw_fields.email;
+    expect(email.Condition).toBe('wind_water_tight (not answered)');
+    expect(email.Access).toBe('Not answered');
+    expect(email.Use).toBe('Not answered');
+  });
+
 
   it('accepts the fields being absent altogether (an old or hand-built body)', async () => {
     const { primary_use, site_access, ...bare } = short;
@@ -124,7 +134,11 @@ describe('values the buyer did send are kept', () => {
     expect(row.primary_use).toBe('Farm storage');
     expect(row.site_access).toBe('easy');
     expect(row.raw_fields.computed.defaulted_fields).toEqual([]);
-    expect(sellerMail().text).toContain('Use: Farm storage');
+    const text: string = sellerMail().text;
+    expect(text).toContain('Use: Farm storage');
+    expect(text).toContain('Condition: not_sure\n');
+    expect(text).toContain('Access: easy\n');
+    expect(text).not.toContain('not answered');
   });
 
   it('applyQuoteDefaults fills only absent or blank values', () => {
