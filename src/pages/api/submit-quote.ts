@@ -231,6 +231,34 @@ export function isBulkLead(data: Pick<QuoteFormData, 'quantity' | 'buyer_notes'>
   return quantityUnstated && notesSuggestBulk(data.buyer_notes);
 }
 
+/**
+ * QUOTE DEFAULTS (extra clicks audit, 2026-12-13). The quote form no longer asks Condition (it had
+ * one real option, Wind & Water Tight) and makes Primary use and Site access optional. A full quote
+ * that leaves one of them out gets the value below, so scoring, both emails and the leads row (whose
+ * columns are NOT NULL, and whose condition and access columns are CHECKed) always have one.
+ * Only an absent or blank value is filled: anything the buyer sent is kept as sent. The buyer's
+ * body is preserved untouched in raw_fields.submission, and the names of the defaulted fields go
+ * to raw_fields.computed.defaulted_fields, so the record says which values were not chosen.
+ */
+export const QUOTE_DEFAULTS = {
+  condition_preference: 'wind_water_tight',
+  primary_use: '',
+  site_access: 'not_sure',
+} as const;
+
+export function applyQuoteDefaults(data: QuoteFormData): { data: QuoteFormData; defaulted: string[] } {
+  const out = { ...data } as QuoteFormData & Record<string, unknown>;
+  const defaulted: string[] = [];
+  for (const [field, value] of Object.entries(QUOTE_DEFAULTS)) {
+    const current = out[field];
+    if (current === undefined || current === null || (typeof current === 'string' && !current.trim())) {
+      out[field] = value;
+      defaulted.push(field);
+    }
+  }
+  return { data: out, defaulted };
+}
+
 export function calculateLeadScore(data: QuoteFormData): number {
   let score = 0;
   score += QUANTITY_POINTS[data.quantity ?? '1'] ?? 0;
@@ -246,7 +274,8 @@ export function calculateLeadScore(data: QuoteFormData): number {
     // worth 3, which buried the most valuable state a buyer can be in. Raised to 8.
     default: score += 8;
   }
-  const use = data.primary_use.toLowerCase();
+  // Primary use is optional since 2026-12-13: a blank or missing one scores like any other use.
+  const use = typeof data.primary_use === 'string' ? data.primary_use.toLowerCase() : '';
   if (use.includes('farm') || use.includes('equipment') || use.includes('agricultural')) {
     score += 15;
   } else if (use.includes('storage') || use.includes('workshop')) {
@@ -415,7 +444,7 @@ export function sellerEmailFields(
     // The "5 or more" free text, one line so the line-based email importer reads it.
     ...(bulkDetails ? { 'Bulk details': bulkDetails } : {}),
     Condition: data.condition_preference,
-    Use: data.primary_use,
+    Use: data.primary_use && data.primary_use.trim() ? data.primary_use : 'Not provided',
     Timeline: data.timeline,
     'Payment intent': getPaymentIntentLabel(data),
     Location: `${data.delivery_zip}${distance ? ` (${distance}mi from Cincinnati)` : ''}`,
@@ -489,6 +518,7 @@ export function leadExtraColumns(
   score: number,
   distance: number | null,
   rtoBulkRequested: boolean,
+  defaulted: string[] = [],
 ): Record<string, unknown> {
   const bulk = isBulkLead(data);
   const priorityLabel = getPriorityLabel(score, bulk);
@@ -519,6 +549,8 @@ export function leadExtraColumns(
         time_on_site_seconds: data.time_on_site_seconds ?? null,
         seller_subject: sellerSubject(data, score, true),
         received_at: new Date().toISOString(),
+        // Fields the buyer left out that QUOTE_DEFAULTS filled (empty when none were).
+        defaulted_fields: defaulted,
       },
       email: sellerEmailFields(data, score, distance, rtoBulkRequested),
     }),
@@ -796,8 +828,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const isCallback = data.leadType === 'callback';
     const required = isCallback
       ? ['name', 'email', 'phone']
-      : ['name', 'email', 'phone', 'size_preference', 'condition_preference',
-         'primary_use', 'delivery_zip', 'site_access', 'timeline'];
+      : ['name', 'email', 'phone', 'size_preference', 'delivery_zip', 'timeline'];
+    // Optional since 2026-12-13 (see QUOTE_DEFAULTS): may be absent or blank, but when sent they
+    // must still be strings, for the same reason as the required ones below.
+    const optionalStrings = isCallback ? [] : Object.keys(QUOTE_DEFAULTS);
 
     // Every required field stays required, and must be a string: scoring and the emails call
     // string methods on them, so a hand-built body with primary_use: 3 used to pass a truthiness
@@ -809,6 +843,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return new Response(JSON.stringify({ error: `Missing required field: ${field}` }), { status: 400 });
       }
       if (typeof value !== 'string') {
+        console.warn(`API: Invalid field type: ${field}`);
+        return new Response(JSON.stringify({ error: `Invalid field: ${field}` }), { status: 400 });
+      }
+    }
+    for (const field of optionalStrings) {
+      const value = (data as unknown as Record<string, unknown>)[field];
+      if (value !== undefined && value !== null && typeof value !== 'string') {
         console.warn(`API: Invalid field type: ${field}`);
         return new Response(JSON.stringify({ error: `Invalid field: ${field}` }), { status: 400 });
       }
@@ -825,6 +866,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // The validated body exactly as received, before the rule below rewrites payment_intent;
     // it goes into raw_fields.submission so nothing the buyer sent is ever lost.
     const submitted = { ...data };
+
+    // Fill the fields the form no longer requires (QUOTE_DEFAULTS), AFTER the copy above so the
+    // stored submission still shows exactly what the buyer sent.
+    let defaulted: string[] = [];
+    if (!isCallback) ({ data, defaulted } = applyQuoteDefaults(data));
 
     // Over-cap rent-to-own requests are recorded as not_sure and flagged, never rejected.
     let rtoBulkRequested = false;
@@ -880,7 +926,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       };
       let extraColumns: Record<string, unknown> = {};
       try {
-        extraColumns = leadExtraColumns(submitted, data, leadScore, distance, rtoBulkRequested);
+        extraColumns = leadExtraColumns(submitted, data, leadScore, distance, rtoBulkRequested, defaulted);
       } catch (e: any) {
         console.error('API: could not build the extra lead columns (saving core columns):', e?.message || e);
       }

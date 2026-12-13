@@ -201,7 +201,8 @@ describe('required fields are type-safe', () => {
   });
 
   it('a blank or whitespace-only required field is still "Missing required field"', async () => {
-    expect((await submit({ ...quote, primary_use: '' })).json.error).toBe('Missing required field: primary_use');
+    // primary_use was the example here until 2026-12-13, when it became optional (QUOTE_DEFAULTS).
+    expect((await submit({ ...quote, timeline: '' })).json.error).toBe('Missing required field: timeline');
     expect((await submit({ ...quote, name: '   ' })).json.error).toBe('Missing required field: name');
   });
 

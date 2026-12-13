@@ -37,6 +37,10 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
                    plus the bulk_details box. Hidden selects are NOT required (CSS cannot toggle
                    `required`), so the server reads only as many as the quantity says and treats a
                    blank one as "not sure". Keep values in sync with src/lib/quote-quantity.ts. -->
+              {/* Condition is no longer asked (extra clicks audit, 2026-12-13): it had one real
+                  option, Wind & Water Tight (used), and the server now records that as the
+                  condition (QUOTE_DEFAULTS in submit-quote.ts). Primary use and site access are
+                  optional; the server stores a blank use as blank and a blank access as not_sure. */}
               <div class="form-grid quote_form_grid">
                 <div class="form-group quote_field">
                   <label for="quantity">How many?</label>
@@ -46,13 +50,6 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
                     <option value="3">3 containers</option>
                     <option value="4">4 containers</option>
                     <option value="5_plus">5 or more</option>
-                  </select>
-                </div>
-                <div class="form-group quote_field">
-                  <label for="condition_preference">Condition</label>
-                  <select id="condition_preference" name="condition_preference" required>
-                    <option value="wind_water_tight" selected>Wind & Water Tight (Used)</option>
-                    <option value="not_sure">Not sure yet</option>
                   </select>
                 </div>
               </div>
@@ -104,8 +101,8 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
                 <textarea id="bulk_details" name="bulk_details" rows="4" placeholder="How many of each size, one site or several, anything else..."></textarea>
               </div>
               <div class="form-group quote_field">
-                <label for="primary_use">Primary use</label>
-                <input type="text" id="primary_use" name="primary_use" placeholder="e.g., Farm equipment storage, workshop" required />
+                <label for="primary_use">Primary use (Optional)</label>
+                <input type="text" id="primary_use" name="primary_use" placeholder="e.g., Farm equipment storage, workshop" />
               </div>
               <div class="form-grid quote_form_grid">
                 <div class="form-group quote_field">
@@ -145,11 +142,11 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
                 </div>
                 <div class="form-group quote_field">
                   <label for="delivery_zip">Delivery / pickup ZIP</label>
-                  <input type="text" id="delivery_zip" name="delivery_zip" placeholder="e.g., 45202" pattern="[0-9]{5}" maxlength="5" required />
+                  <input type="text" id="delivery_zip" name="delivery_zip" placeholder="e.g., 45202" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" required />
                 </div>
                 <div class="form-group quote_field">
-                  <label for="site_access">Site access</label>
-                  <select id="site_access" name="site_access" required>
+                  <label for="site_access">Site access (Optional)</label>
+                  <select id="site_access" name="site_access">
                     <option value="">Select access type...</option>
                     <option value="easy">Easy - Wide driveway</option>
                     <option value="challenging">Moderate - Some constraints</option>
@@ -163,12 +160,12 @@ import { winterNoticeSuffix } from '../../data/seasonalNotices';
               <h2>The Contact</h2>
               <div class="form-group quote_field">
                 <label for="name">Name</label>
-                <input type="text" id="name" name="name" required />
+                <input type="text" id="name" name="name" autocomplete="name" required />
               </div>
               <div class="form-grid quote_form_grid">
                 <div class="form-group quote_field">
                   <label for="email">Email</label>
-                  <input type="email" id="email" name="email" required />
+                  <input type="email" id="email" name="email" autocomplete="email" required />
                 </div>
                 <div class="form-group quote_field">
                   <label for="phone">Phone</label>
