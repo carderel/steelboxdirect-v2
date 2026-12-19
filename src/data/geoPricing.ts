@@ -106,7 +106,7 @@ export const geoSkuKeys: GeoSkuKey[] = ['20ftCargo', '40ftStandard', '40ftStanda
  * ISO date of the last successful, fully validated harvest run, or null before the first one.
  * OPERATIONAL ONLY, never rendered on any surface. See rule 4 in the header.
  */
-export const lastVerified: string | null = '2026-12-17';
+export const lastVerified: string | null = '2026-12-19';
 
 /**
  * Metro slug to priced record. Empty until the first harvest run commits, which is why every
@@ -169,18 +169,18 @@ export const geoPricing: Record<string, GeoMetroPricing> = {
     zip: "45237",
     skus: {
       "20ftCargo": {
-        delivered: 2290,
+        delivered: 1940,
         pickup: 1310,
         pickupDistanceMiles: 7.7,
         available: true,
-        effectiveSince: "2026-12-06"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandard": {
-        delivered: 2340,
+        delivered: 2250,
         pickup: 1620,
         pickupDistanceMiles: 7.7,
         available: true,
-        effectiveSince: "2026-11-13"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandardHC": {
         delivered: 2440,
@@ -221,18 +221,18 @@ export const geoPricing: Record<string, GeoMetroPricing> = {
     zip: "43219",
     skus: {
       "20ftCargo": {
-        delivered: 2270,
+        delivered: 1990,
         pickup: 1700,
         pickupDistanceMiles: 18.3,
         available: true,
-        effectiveSince: "2026-12-06"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandard": {
-        delivered: 2320,
+        delivered: 2300,
         pickup: 1750,
         pickupDistanceMiles: 18.3,
         available: true,
-        effectiveSince: "2026-11-13"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandardHC": {
         delivered: 2430,
@@ -247,18 +247,18 @@ export const geoPricing: Record<string, GeoMetroPricing> = {
     zip: "45404",
     skus: {
       "20ftCargo": {
-        delivered: 2270,
+        delivered: 1940,
         pickup: 1310,
         pickupDistanceMiles: 44.7,
         available: true,
-        effectiveSince: "2026-12-06"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandard": {
-        delivered: 2320,
+        delivered: 2250,
         pickup: 1620,
         pickupDistanceMiles: 44.7,
         available: true,
-        effectiveSince: "2026-11-13"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandardHC": {
         delivered: 2430,
@@ -325,11 +325,11 @@ export const geoPricing: Record<string, GeoMetroPricing> = {
     zip: "25704",
     skus: {
       "20ftCargo": {
-        delivered: 2440,
+        delivered: 2290,
         pickup: 1700,
         pickupDistanceMiles: 129.8,
         available: true,
-        effectiveSince: "2026-12-06"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandard": {
         delivered: 2500,
@@ -358,18 +358,18 @@ export const geoPricing: Record<string, GeoMetroPricing> = {
         effectiveSince: "2026-11-13"
       },
       "40ftStandard": {
-        delivered: 2640,
+        delivered: 2340,
         pickup: 1620,
         pickupDistanceMiles: 115.9,
         available: true,
-        effectiveSince: "2026-11-13"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandardHC": {
-        delivered: 2880,
+        delivered: 2570,
         pickup: 1850,
         pickupDistanceMiles: 115.9,
         available: true,
-        effectiveSince: "2026-11-13"
+        effectiveSince: "2026-12-19"
       }
     }
   },
@@ -403,25 +403,25 @@ export const geoPricing: Record<string, GeoMetroPricing> = {
     zip: "40502",
     skus: {
       "20ftCargo": {
-        delivered: 2800,
+        delivered: 1940,
         pickup: 1700,
         pickupDistanceMiles: 83.7,
         available: true,
-        effectiveSince: "2026-12-06"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandard": {
-        delivered: 2860,
+        delivered: 2250,
         pickup: 1850,
         pickupDistanceMiles: 83.7,
         available: true,
-        effectiveSince: "2026-11-13"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandardHC": {
-        delivered: 2960,
+        delivered: 2480,
         pickup: 1960,
         pickupDistanceMiles: 83.7,
         available: true,
-        effectiveSince: "2026-11-13"
+        effectiveSince: "2026-12-19"
       }
     }
   },
@@ -429,25 +429,25 @@ export const geoPricing: Record<string, GeoMetroPricing> = {
     zip: "40205",
     skus: {
       "20ftCargo": {
-        delivered: 2890,
+        delivered: 2030,
         pickup: 1700,
         pickupDistanceMiles: 12.3,
         available: true,
-        effectiveSince: "2026-12-06"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandard": {
-        delivered: 2950,
+        delivered: 2340,
         pickup: 1850,
         pickupDistanceMiles: 12.3,
         available: true,
-        effectiveSince: "2026-11-13"
+        effectiveSince: "2026-12-19"
       },
       "40ftStandardHC": {
-        delivered: 3050,
+        delivered: 2570,
         pickup: 1960,
         pickupDistanceMiles: 12.3,
         available: true,
-        effectiveSince: "2026-11-13"
+        effectiveSince: "2026-12-19"
       }
     }
   },
