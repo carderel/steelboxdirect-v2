@@ -1,11 +1,12 @@
 ---
-title: "The Boxes Behind the Workshop: A Christmas Story"
+title: "The Boxes Behind the Workshop"
+seoTitle: "The Boxes Behind the Workshop: A Christmas Story"
 description: "A short Christmas story about a crowded workshop, a storm, an elf named Bramble, and the big steel box he dragged home across the ice."
 pubDate: 2026-12-24
 category: "Local & Seasonal"
 format: "Story"
-heroImage: "blog/santa-loading-sleigh-shipping-container-snow-hero.jpg"
-heroImageAlt: "Santa loading wrapped gifts from an open blue shipping container into a red sleigh, with two harnessed reindeer and rows of containers in the snow"
+heroImage: "blog/santa-sleigh-flying-over-container-yard-hero.jpg"
+heroImageAlt: "Santa flying a red sleigh piled with wrapped gifts behind his reindeer, high over a snowy container port with cranes and low sun"
 author: "Steel Box Direct"
 draft: false
 ---
@@ -26,9 +27,9 @@ Now there are rows of them, running all the way out to where the sun sits on the
 
 On Christmas Eve, when the lamps come on, Santa loads the first gift himself. The elves offer to help every year, and every year he waves them off. Two reindeer stand in harness, pretending to be patient. The rest are still finishing breakfast.
 
-Then the doors swing shut, the snow settles, and it gets very quiet up there for one night.
+![Santa loading wrapped gifts from an open blue shipping container into a red sleigh, with two harnessed reindeer and rows of containers in the snow](../../assets/photos/blog/santa-loading-sleigh-shipping-container-snow.jpg)
 
-![Santa and his reindeer flying a red sleigh full of gifts over a snowy yard of stacked shipping containers](../../assets/photos/blog/santa-sleigh-reindeer-over-snowy-container-yard.jpg)
+Then the doors swing shut, the snow settles, and it gets very quiet up there for one night.
 
 So if you hear something on the roof this week, that's him. And if you hear a faint metal clank just before it, that's Bramble, checking the doors.
 
